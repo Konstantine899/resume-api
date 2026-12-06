@@ -1,17 +1,5 @@
 ---
-name: nestjs-ddd
-description: NestJS DDD module boundaries
-owner: ddd-architect
-version: 1.0.0
+description: 'DDD vertical boundaries used by resume-backend modules'
 ---
 
-Use this skill when creating or reviewing modules.
-
-Rules:
-
-- domain depends on nothing external
-- application owns ports and use cases
-- infrastructure adapts Prisma, storage, tokens, crypto
-- presentation only carries HTTP contracts
-- Prisma code must live in infrastructure only
-- cross-context access uses explicit interfaces and provider injection
+Under `src/modules/*`: `domain` contains only invariants/aggregates/value objects with no NestJS, HTTP or Prisma imports; `application` holds ports and use cases; `infrastructure` adapts Prisma/JWT/crypto/filesystem; `presentation` owns HTTP contracts, guards and DTOs. Cross-context access uses explicit interfaces. Prisma belongs only in `src/prisma/prisma.service.ts`.

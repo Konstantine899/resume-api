@@ -1,11 +1,6 @@
 ---
-description: Apply database migrations safely.
+description: 'Create or inspect a Prisma migration (human approval required)'
+agent: backend-plan
 ---
 
-1. Stop backend dev work if possible.
-2. Confirm `.env` values match compose.
-3. `npx prisma migrate dev` for schema updates.
-4. `npx prisma migrate status`.
-5. `npm run validate`.
-6. Never use `prisma db push` on shared or production databases.
-7. Use `npx prisma migrate deploy` for production runtime only.
+Migrations mutate database state. Ask for explicit human approval before running anything. Use `npx prisma migrate status` and `npx prisma migrate dev` only when approved. Never use `prisma db push`, `migrate reset`, or touch production. Report the exact commands and migration diff.

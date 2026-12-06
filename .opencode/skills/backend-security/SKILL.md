@@ -1,22 +1,5 @@
 ---
-name: backend-security
-description: Authentication, upload, and secret safety
-owner: security-reviewer
-version: 1.0.0
+description: 'Authentication, tokens, uploads and secret-redaction rules for resume-backend'
 ---
 
-Use this skill for auth, uploads, JWT, cookies, or secret work.
-
-Rules:
-
-- JWT secret >= 32 bytes.
-- access token in memory only.
-- refresh cookie httpOnly, Secure, SameSite Lax (or as top.
-- refresh replay must revoke family after reuse.
-- login failure messages stay generic.
-- upload validates magic bytes, size 5MB, UUID names.
-- SVG rejects script and handlers.
-- keep no token / cookie in logs.
-- upload must live outside webroot.
-- enable hashed utility names.
-- Do not expose secret env values.
+JWT_SECRET must be at least 32 bytes; access tokens live in memory only; refresh tokens are stored as SHA-256 hashes with family revocation on reuse; refresh cookies are httpOnly/Secure/SameSite. There is no public registration. Uploads use magic-byte detection, UUID names, 5MB cap and SafeSvg validation. Never log or print tokens, cookies, credentials or `.env` contents.

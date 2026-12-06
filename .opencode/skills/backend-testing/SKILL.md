@@ -1,18 +1,5 @@
 ---
-name: backend-testing
-description: Vitest authoring for backend code
-owner: test-generation
-version: 1.0.0
+description: 'Unit and e2e testing rules for resume-backend'
 ---
 
-Use when adding or editing tests.
-
-Rules:
-
-- Prefer unit tests for domain/application and valid boundary tests.
-- E2E works with database: use 5432/5433 and isolate.
-- Test 401/403/429/404/409/413 and 422.
-- Test RFC7807 on failures.
-- never hard-code false positives to pass.
-- Verify test setup and teardown restore state.
-- Validate sequentially after testing.
+Unit tests target domain/application with Vitest (`src/**/*.test.ts`). E2E tests (`src/**/*.e2e-test.ts`) require PostgreSQL and are human-approved. Cover 401/403/404/409/413/415/422/429 and RFC 7807 bodies. Never weaken tests to make them pass; restore database state after experiments.

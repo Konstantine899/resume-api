@@ -1,17 +1,5 @@
 ---
-name: prisma-guard
-description: Prisma migration and restore safety
-owner: ddd-architect
-version: 1.0.0
+description: 'Safe Prisma schema, generation and migration workflow'
 ---
 
-Use this skill for schema or migration work.
-
-Rules:
-
-- `npm run prisma:generate` after `prisma/schema.prisma` changes
-- local changes use `npx prisma migrate dev`
-- production runtime apply only via `npm run prisma:migrate deploy` in release with `PROD_DATABASE_URL`
-- never use `prisma db push` on shared or production databases
-- generated client (`src/generated/prisma`) is never hand-edited
-- preserve or restore backup before experimenting
+Run `npm run prisma:generate` after schema edits; use `npx prisma migrate dev` locally only with human approval; production uses `npx prisma migrate deploy` in the release workflow. Never run `prisma db push` on shared/production, never `migrate reset` or drop without approval, never hand-edit `src/generated/prisma` or existing migration SQL. Note the correct command is `npx prisma migrate deploy`, not `npm run prisma:migrate deploy`.

@@ -26,4 +26,13 @@ module.exports = tseslint.config(
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
+  {
+    // OpenCode contract tooling is standalone CLI code that parses untyped JSON
+    // and reports through console; application-level strictness does not apply.
+    files: ['scripts/**/*.mts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      'no-console': 'off',
+    },
+  },
 );
