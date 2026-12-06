@@ -22,31 +22,31 @@
 
 ## 3. Состав файлов
 
-| Файл | Строк | Роль |
-|---|---:|---|
-| `opencode.json` | 44 | инфраструктура, default agent, formatter, MCP, references |
-| `AGENTS.md` | 31 | auto-discovered инструкция, правила DDD/безопасности/Git |
-| `.opencode/agents/*.md` | 651 | 4 роли |
-| `.opencode/commands/*.md` | 56 | 9 slash-команд |
-| `.opencode/skills/*/SKILL.md` | 35 | 7 процедур |
-| `config/opencode-contract.json` | 1133 | машиночитаемый контракт V2 |
-| `scripts/check-opencode-contract.mts` | 849 | проверка контракта + V2-shape + инварианты + self-test |
-| `scripts/generate-opencode-contract.mts` | 102 | генератор контракта из frontmatter |
-| `scripts/opencode-doctor.mts` | 45 | единая read-only проверка |
-| `scripts/hash-opencode-prompts.mts` | 27 | хеши агентов и команд |
-| `scripts/hash-opencode-skills.mts` | 29 | хеши скиллов |
-| `.github/workflows/ci.yml` | 63 | CI + job `opencode-contract` |
+| Файл                                     | Строк | Роль                                                      |
+| ---------------------------------------- | ----: | --------------------------------------------------------- |
+| `opencode.json`                          |    44 | инфраструктура, default agent, formatter, MCP, references |
+| `AGENTS.md`                              |    31 | auto-discovered инструкция, правила DDD/безопасности/Git  |
+| `.opencode/agents/*.md`                  |   651 | 4 роли                                                    |
+| `.opencode/commands/*.md`                |    56 | 9 slash-команд                                            |
+| `.opencode/skills/*/SKILL.md`            |    35 | 7 процедур                                                |
+| `config/opencode-contract.json`          |  1133 | машиночитаемый контракт V2                                |
+| `scripts/check-opencode-contract.mts`    |   849 | проверка контракта + V2-shape + инварианты + self-test    |
+| `scripts/generate-opencode-contract.mts` |   102 | генератор контракта из frontmatter                        |
+| `scripts/opencode-doctor.mts`            |    45 | единая read-only проверка                                 |
+| `scripts/hash-opencode-prompts.mts`      |    27 | хеши агентов и команд                                     |
+| `scripts/hash-opencode-skills.mts`       |    29 | хеши скиллов                                              |
+| `.github/workflows/ci.yml`               |    63 | CI + job `opencode-contract`                              |
 
 ## 4. Роли
 
 Модели закреплены через глобальные алиасы:
 
-| Роль | Модель | Режим | Назначение |
-|---|---|---|---|
-| `backend-plan` | `opencode/planner#high` | primary, default | координация, план, делегирование; без правок и shell |
-| `backend-build` | `opencode/implementer#low` | subagent | реализация NestJS/Prisma, тесты, безопасные локальные проверки |
-| `reviewer` | `opencode/reviewer#high` | subagent | read-only ревью DDD-границ, Prisma, RFC 7807, безопасности |
-| `tester` | `opencode/tester#low` | subagent | read-only проверки без e2e, миграций и мутаций файлов |
+| Роль            | Модель                     | Режим            | Назначение                                                     |
+| --------------- | -------------------------- | ---------------- | -------------------------------------------------------------- |
+| `backend-plan`  | `opencode/planner#high`    | primary, default | координация, план, делегирование; без правок и shell           |
+| `backend-build` | `opencode/implementer#low` | subagent         | реализация NestJS/Prisma, тесты, безопасные локальные проверки |
+| `reviewer`      | `opencode/reviewer#high`   | subagent         | read-only ревью DDD-границ, Prisma, RFC 7807, безопасности     |
+| `tester`        | `opencode/tester#low`      | subagent         | read-only проверки без e2e, миграций и мутаций файлов          |
 
 `backend-plan` по умолчанию запрещает `subagent/edit/shell *` и явно разрешает только `backend-build`, `reviewer`, `tester`. Worker'ы запрещают `subagent *`; `reviewer` и `tester` дополнительно запрещают `edit *`.
 
