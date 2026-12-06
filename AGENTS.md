@@ -1,56 +1,25 @@
-# AGENTS.md
+# resume-backend — agent notes
 
-Backend API for the personal portfolio.
+NestJS + Prisma + PostgreSQL API. Tests: Vitest (unit + e2e).
 
-## Stack
+## Commands
 
-- NestJS 12.2
-- TypeScript 6.0.3
-- PostgreSQL 17
-- Prisma 7.10.1
-- argon2id + JWT
-- Vitest
+- `npm run type-check` — TypeScript only.
+- `npm run lint` / `npm run lint:fix` — ESLint.
+- `npm run format` / `npm run format:check` — Prettier.
+- `npm test` — unit tests.
+- `npm run test:e2e` — e2e tests.
+- `npm run build` — production build.
+- `npm run validate` — full pipeline.
+- `npm run prisma:generate` — regenerate Prisma Client.
+- `npm run migrate:dev` — create/apply a migration (changes the database; ask first).
+- `npx prisma validate` / `npx prisma format` — schema checks.
 
-## Validation
+## Rules
 
-- `npm run validate` is required before declaring completion.
-- It runs `npm run type-check`, `npm run lint`, `npm run format:check`, `npm run test`, `npm run test:e2e`, and `npm run build`.
-- E2E tests require a reachable PostgreSQL instance (`resume_api_test` or `resume_api`).
-
-## Migration
-
-- Use `npx prisma migrate dev` locally.
-- Use `npm run prisma:generate` after schema changes.
-- Never use `prisma db push` on shared or production databases.
-- Production apply is `npx prisma migrate deploy`.
-
-## Architecture
-
-- `domain`: invariants, aggregates, value objects
-- `application`: use cases
-- `infrastructure`: persistence, DTO adapters, JWT, crypto, storage
-- `presentation`: HTTP contracts
-- Prisma must stay in `infrastructure`
-
-## Security
-
-- Secrets live only in `.env`
-- RFC 7807 is the error-body shape
-- Zod is the validation authority
-- Access tokens are memory only
-- Refresh tokens are httpOnly
-- Uploads require magic bytes and random UUID file names
-- Swagger is enabled only in local development
-
-## Process Safety
-
-- target a single PID before stopping services
-- never mass kill by image
-- do not mutate Docker without review
-- restore before claiming cleanup completion
-
-## Git
-
-- branches from `dev`
-- pull requests always `--base dev`
-- merge only after checks green
+- Never read or print `.env`; use `.env.example`.
+- Do not run `migrate reset`, `db push --force-reset`, or drop databases without explicit approval.
+- Keep schema changes paired with a migration; run `prisma generate` after.
+- Do not push or rewrite Git history. Local commits only with user approval.
+- Prefer small, focused changes; run the narrowest check first, then `npm run validate`.
+- The OpenCode project config lives in `opencode.json`; edit it only when asked.

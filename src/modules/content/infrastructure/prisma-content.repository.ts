@@ -10,6 +10,7 @@ import {
   Project,
   SkillCategory,
   Technology,
+  SiteSettings,
 } from '../domain/aggregates';
 import type {
   AboutRepository,
@@ -18,6 +19,7 @@ import type {
   ProjectRepository,
   SkillCategoryRepository,
   TechnologyRepository,
+  SiteSettingsRepository,
 } from '../domain/ports';
 
 function asJson(value: unknown): any {
@@ -74,9 +76,7 @@ export class PrismaAboutRepository implements AboutRepository {
       statLabels: row.statLabels ? toRecordLocalized(row.statLabels) : undefined,
       ctaLabel: row.ctaLabel ? LocalizedText.fromJSON(row.ctaLabel) : null,
       portrait: row.portrait ?? undefined,
-      stack: Array.isArray(row.stack)
-        ? (row.stack as unknown[]).filter((v): v is string => typeof v === 'string')
-        : undefined,
+      stack: (row.stack as string[] | undefined) ?? undefined,
       updatedAt: row.updatedAt,
     });
   }
@@ -94,7 +94,7 @@ export class PrismaAboutRepository implements AboutRepository {
 
         ctaLabel: asJson(p.ctaLabel ? asLocalizedJson(p.ctaLabel) : null),
         portrait: p.portrait ?? null,
-        stack: asJson(p.stack ?? null),
+        stack: p.stack ? asJson(p.stack) : null,
         updatedAt: p.updatedAt,
       },
       update: {
@@ -105,7 +105,7 @@ export class PrismaAboutRepository implements AboutRepository {
 
         ctaLabel: asJson(p.ctaLabel ? asLocalizedJson(p.ctaLabel) : null),
         portrait: p.portrait ?? null,
-        stack: asJson(p.stack ?? null),
+        stack: p.stack ? asJson(p.stack) : null,
         updatedAt: p.updatedAt,
       },
     });
@@ -392,5 +392,38 @@ export class PrismaTechnologyRepository implements TechnologyRepository {
   }
   async delete(key: string): Promise<void> {
     await this.prisma.technology.delete({ where: { key } });
+  }
+}
+
+@Injectable()
+export class PrismaSiteSettingsRepository implements SiteSettingsRepository {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  async get(): Promise<SiteSettings | null> {
+    const row = await this.prisma.siteSettings.findUnique({ where: { id: 'singleton' } });
+    if (!row) return null;
+    return SiteSettings.reconstitute({
+      id: row.id,
+      resumeUrl: row.resumeUrl ?? null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    });
+  }
+
+  async save(entity: SiteSettings): Promise<void> {
+    const p = entity.toProps();
+    await this.prisma.siteSettings.upsert({
+      where: { id: p.id },
+      create: {
+        id: p.id,
+        resumeUrl: p.resumeUrl ?? null,
+        createdAt: p.createdAt,
+        updatedAt: p.updatedAt,
+      },
+      update: {
+        resumeUrl: p.resumeUrl ?? null,
+        updatedAt: p.updatedAt,
+      },
+    });
   }
 }

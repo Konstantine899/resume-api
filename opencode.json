@@ -1,0 +1,67 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "lsp": {
+    "typescript": {
+      "command": ["npx", "--no-install", "typescript-language-server", "--stdio"],
+      "extensions": [".ts", ".tsx"]
+    },
+    "prisma": {
+      "command": ["npx", "--no-install", "prisma-language-server", "--stdio"],
+      "extensions": [".prisma"]
+    }
+  },
+  "formatter": {
+    "prettier": {
+      "command": ["npx", "--no-install", "prettier", "--write", "$FILE"],
+      "extensions": [
+        ".ts",
+        ".tsx",
+        ".js",
+        ".mjs",
+        ".cjs",
+        ".json",
+        ".jsonc",
+        ".md",
+        ".yml",
+        ".yaml"
+      ]
+    }
+  },
+  "mcp": {
+    "timeout": { "startup": 45000, "catalog": 30000 },
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "protocol": "auto",
+        "pool": true
+      }
+    }
+  },
+  "agents": {
+    "backend-dev": {
+      "description": "NestJS/Prisma backend specialist: schema, migrations, tests, and API code",
+      "mode": "subagent",
+      "system": "You work in the resume-backend repository (NestJS + Prisma + PostgreSQL + Vitest). Read AGENTS.md first. Prefer the project scripts: npm run type-check, npm run lint, npm test, npm run test:e2e, npm run build, npm run validate. Treat .env as secret: never read or print it; use .env.example. Do not run destructive database commands (migrate reset, db push --force-reset, drop) without explicit user approval. Keep Prisma schema changes paired with a migration and run prisma generate. Do not push or rewrite Git history; local commits only with user approval. Report failures with the exact command and output."
+    }
+  },
+  "commands": {
+    "typecheck": {
+      "description": "Run the backend TypeScript type-check",
+      "template": "Run `npm run type-check` in resume-backend. Fix every reported error in the smallest reasonable change, then run the command again and report the final result."
+    },
+    "test": {
+      "description": "Run backend unit tests",
+      "template": "Run `npm test` in resume-backend. Diagnose failures, fix them without weakening tests, and rerun until green. Report the final summary."
+    },
+    "validate": {
+      "description": "Run the full backend validation pipeline",
+      "template": "Run `npm run validate` in resume-backend. Fix failures in order (type-check, lint, format, unit, e2e, build). Do not skip or disable checks. Report the final result and any remaining blockers."
+    },
+    "prisma-check": {
+      "description": "Validate and format the Prisma schema",
+      "template": "Run `npx prisma validate` and `npx prisma format` in resume-backend. If the schema changed, run `npm run prisma:generate` and report the diff. Do not apply migrations to a database without explicit approval."
+    }
+  }
+}
