@@ -1,18 +1,5 @@
 ---
-name: backend-api-contracts
-description: API contracts and OpenAPI alignment
-owner: backend-build
-version: 1.0.0
+description: 'RFC 7807 errors, zod validation and OpenAPI alignment for resume-backend'
 ---
 
-Use this skill when changing auth, content, upload, or other response/DTO behavior.
-
-Rules:
-
-- RFC 7807 errors are the API body shape.
-- zod is runtime validation authority.
-- OpenAPI document must match response shapes.
-- keep `/docs` and `/openapi.json` gated by SWAGGER_ENABLED.
-- connect schema drift via build/contract checks.
-- payloads must use explicit status/error titles/instance.
-- errors must be mapped in the global filter, not leaked raw.
+Treat zod schemas as the validation authority. All API errors must use the global RFC 7807 filter with `application/problem+json` and fields `type`, `title`, `status`, `detail`, `instance`. Map domain errors to 400/404/409/415/422/507; redact 5xx details. Keep `/docs` and `/openapi.json` gated by `SWAGGER_ENABLED` and never enabled in production.

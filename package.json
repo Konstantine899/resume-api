@@ -32,7 +32,12 @@
     "dev:stop": "docker compose down",
     "migrate:media:paths": "npm run build && node dist/modules/media/presentation/cli/migrate-document-image-paths.js",
     "backfill:media:variants": "npm run build && node dist/modules/media/presentation/cli/backfill-media-variants.js",
-    "gc:media": "npm run build && node dist/modules/media/presentation/cli/garbage-collect-media.js"
+    "gc:media": "npm run build && node dist/modules/media/presentation/cli/garbage-collect-media.js",
+    "check:opencode-contract": "node scripts/check-opencode-contract.mts",
+    "opencode:contract:selftest": "node scripts/check-opencode-contract.mts --self-test",
+    "opencode:doctor": "node scripts/opencode-doctor.mts",
+    "opencode:contract:generate": "node scripts/generate-opencode-contract.mts . config/opencode-contract.json",
+    "opencode:hashes": "node scripts/hash-opencode-prompts.mts . /tmp/opencode/backend-prompt-hashes.json && node scripts/hash-opencode-skills.mts . /tmp/opencode/backend-skill-hashes.json"
   },
   "lint-staged": {
     "*.{ts,js}": [
@@ -66,6 +71,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@prisma/language-server": "31.13.0",
     "@types/express": "^5.0.6",
     "@types/node": "24.19.2",
     "@types/pg": "^8.23.1",
@@ -80,6 +86,7 @@
     "supertest": "^7.3.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.0",
+    "typescript-language-server": "6.0.3",
     "vitest": "5.0.5"
   }
 }

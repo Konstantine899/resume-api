@@ -1,0 +1,44 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "backend-plan",
+  "formatter": {
+    "prettier": {
+      "command": ["npx", "--no-install", "prettier", "--write", "$FILE"],
+      "extensions": [
+        ".ts",
+        ".tsx",
+        ".mts",
+        ".mjs",
+        ".cjs",
+        ".json",
+        ".jsonc",
+        ".md",
+        ".yml",
+        ".yaml",
+        ".prisma"
+      ]
+    }
+  },
+  "mcp": {
+    "timeout": { "startup": 45000, "catalog": 30000 },
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "protocol": "auto",
+        "pool": true
+      }
+    }
+  },
+  "references": {
+    "opencode-config": {
+      "path": "~/.local/share/opencode-references/opencode-config",
+      "description": "Global OpenCode profiles, policies, wrappers and checkers"
+    },
+    "resume-app-wiki": {
+      "path": "~/.local/share/opencode-references/resume-app-wiki",
+      "description": "Human-owned plans and journals for resume-app and resume-backend"
+    }
+  },
+  "instructions": ["README.md", "CONFIG.md", "RELEASE.md"]
+}

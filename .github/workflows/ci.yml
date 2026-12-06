@@ -45,3 +45,19 @@ jobs:
       # applied before `validate` runs the suites.
       - run: npx prisma migrate deploy
       - run: npm run validate
+
+  opencode-contract:
+    name: OpenCode Contract (files + debug agents)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Install OpenCode V2
+        run: |
+          curl -fsSL https://opencode.ai/v2/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+      - run: npm run check:opencode-contract

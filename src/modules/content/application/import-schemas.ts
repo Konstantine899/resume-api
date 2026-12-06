@@ -52,6 +52,17 @@ export const aboutImportSchema = z
     stats: z.record(z.string().trim().min(1).max(40), localizedTextImportSchema).default({}),
     statLabels: z.record(z.string().trim().min(1).max(40), localizedTextImportSchema).optional(),
     ctaLabel: localizedTextImportSchema.nullable().optional(),
+    stack: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(40)
+          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'stack key slug'),
+      )
+      .max(20)
+      .optional(),
     portrait: z.string().trim().min(1).max(260).optional(),
   })
   .passthrough();

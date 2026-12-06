@@ -15,11 +15,6 @@ export const localRecord = <T extends z.ZodTypeAny>(schema: T) =>
   z.record(z.string().trim().min(1).max(48), schema);
 
 // ---- About ----
-const stackKeySchema = z
-  .string()
-  .trim()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'stack key slug');
-
 export const aboutUpsertSchema = z
   .object({
     fullName: nonEmpty_trimmed(2, 80).optional(),
@@ -28,7 +23,17 @@ export const aboutUpsertSchema = z
     statLabels: z.record(z.string().trim().min(1).max(48), localizedTextSchema).optional(),
     ctaLabel: localizedTextSchema.nullable().optional(),
     portrait: z.string().trim().min(1).max(260).optional(),
-    stack: z.array(stackKeySchema).min(0).max(20).optional(),
+    stack: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(40)
+          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'stack key slug'),
+      )
+      .max(20)
+      .optional(),
     expectedUpdatedAt: z.string().datetime().optional(),
   })
   .strict();
@@ -170,5 +175,18 @@ export const jobUpdateSchema = z
     level: nonEmpty_trimmed(1, 48).optional(),
     companyUrl: z.string().trim().min(1).max(2048).optional().nullable(),
     featured: z.boolean().optional(),
+  })
+  .strict();
+
+// ---- Site settings ----
+export const siteSettingsUpsertSchema = z
+  .object({
+    resumeUrl: z
+      .string()
+      .trim()
+      .url()
+      .refine((v) => v.startsWith('https://'), { message: 'resumeUrl must use https' })
+      .nullable()
+      .optional(),
   })
   .strict();

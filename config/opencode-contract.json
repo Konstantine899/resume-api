@@ -1,0 +1,1133 @@
+{
+  "version": 2,
+  "default_agent": "backend-plan",
+  "agents": [
+    {
+      "id": "backend-build",
+      "description": "Backend implementation agent: NestJS/Prisma code, tests and local non-destructive checks",
+      "mode": "subagent",
+      "model": "opencode/implementer#low",
+      "steps": 40,
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.key",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.pem",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "src/generated/**",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".git/**",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/**",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "config/opencode-contract.json",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".github/workflows/release.yml",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "prisma/migrations/**/*.sql",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run type-check",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run lint",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run format:check",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm test",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run build",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run prisma:generate",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npx prisma validate",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npx prisma format",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npx prisma migrate status",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npx prisma migrate diff",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git log *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git show *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git rev-parse *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git ls-files *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "pwd",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "wc -l *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "curl -fsS http://127.0.0.1:3000/health/live",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "curl -fsS http://127.0.0.1:3000/health/ready",
+          "effect": "allow"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "context7_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-api-contracts",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-security",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-testing",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "nestjs-ddd",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "prisma-guard",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "opencode-config-closeout",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.example",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push --force*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git reset --hard*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git clean -fd*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git rebase*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit --amend*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "gh *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npm publish*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma migrate reset*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma db push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "restore-db.sh*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pg_restore*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pkill*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "killall*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker compose down*",
+          "effect": "deny"
+        }
+      ],
+      "prompt_sha256": "6e6a18e60ce47e11996db804045512aa2de3f96b03b0d3d1d3cf7b7aacfd18ae"
+    },
+    {
+      "id": "backend-plan",
+      "description": "Backend orchestrator: plans work, delegates to build/review/test, never edits source or runs shell",
+      "mode": "primary",
+      "model": "opencode/planner#high",
+      "steps": 24,
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "backend-build",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "reviewer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "tester",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.opencode/plan/*",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "ask"
+        },
+        {
+          "action": "external_directory",
+          "resource": "~/.opencode/plan/*",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "~/.local/share/opencode-references/opencode-config",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "~/.local/share/opencode-references/resume-app-wiki",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "context7_*",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-api-contracts",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-security",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-testing",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "nestjs-ddd",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "prisma-guard",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "read-only-review",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "opencode-config-closeout",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.example",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.key",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.pem",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push --force*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git reset --hard*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git clean -fd*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git rebase*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit --amend*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "gh *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npm publish*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma migrate reset*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma db push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "restore-db.sh*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pg_restore*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pkill*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "killall*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker compose down*",
+          "effect": "deny"
+        }
+      ],
+      "prompt_sha256": "dcd92efddb2e9d51fa604c44afe8e71655534c8d8d1f0697abbfef612ca4b4f3"
+    },
+    {
+      "id": "reviewer",
+      "description": "Read-only reviewer for DDD boundaries, Prisma placement, API contracts and security",
+      "mode": "subagent",
+      "model": "opencode/reviewer#high",
+      "steps": 24,
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run type-check",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run lint",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run format:check",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm test",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run build",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npx prisma validate",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git log *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git show *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git rev-parse *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git ls-files *",
+          "effect": "allow"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "context7_*",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-api-contracts",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-security",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "nestjs-ddd",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "prisma-guard",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "read-only-review",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "opencode-config-closeout",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.example",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.key",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.pem",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push --force*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git reset --hard*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git clean -fd*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git rebase*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit --amend*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "gh *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npm publish*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma migrate reset*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma db push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "restore-db.sh*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pg_restore*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pkill*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "killall*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker compose down*",
+          "effect": "deny"
+        }
+      ],
+      "prompt_sha256": "73ecb14bc1da449a735160a2d26c809aaafae283f4593954e327625eb34146e5"
+    },
+    {
+      "id": "tester",
+      "description": "Read-only verification agent: safe local checks only, no e2e, DB or file mutations",
+      "mode": "subagent",
+      "model": "opencode/tester#low",
+      "steps": 24,
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run type-check",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run lint",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run format:check",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm test",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npm run build",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "npx prisma validate",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git log *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git show *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git rev-parse *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git ls-files *",
+          "effect": "allow"
+        },
+        {
+          "action": "webfetch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "websearch",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "context7_*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "backend-testing",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "read-only-review",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "opencode-config-closeout",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.example",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.key",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.pem",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push --force*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git reset --hard*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git clean -fd*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git rebase*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit --amend*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "gh *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npm publish*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma migrate reset*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma db push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "restore-db.sh*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pg_restore*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pkill*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "killall*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker compose down*",
+          "effect": "deny"
+        }
+      ],
+      "prompt_sha256": "80f13c3ae9e884cb51b1e13ca46df07b66830cbf81b4551fccbe35fe7aa207b8"
+    }
+  ],
+  "commands": [
+    {
+      "id": "lint",
+      "description": "Run ESLint on the backend",
+      "agent": "tester",
+      "prompt_sha256": "15303124ca2d5a46c31e3d7f2da676ff1d9ce63f282fc9462f1ea6cbe3e52cd9"
+    },
+    {
+      "id": "migrate",
+      "description": "Create or inspect a Prisma migration (human approval required)",
+      "agent": "backend-plan",
+      "prompt_sha256": "177f2a304f352d9f4a0d47ec2b1ce00f9bd6f20de19fa336a4bd4d20426dc4e0"
+    },
+    {
+      "id": "prisma-check",
+      "description": "Validate and format the Prisma schema",
+      "agent": "backend-build",
+      "prompt_sha256": "a2dd4eb925995eb83a6fe097a10b72f85a3154d9e9e77e401e9ff720d393a544"
+    },
+    {
+      "id": "review",
+      "description": "Read-only review of the current backend diff",
+      "agent": "reviewer",
+      "subagent": true,
+      "prompt_sha256": "ed250c1259970da31c6c120a37d6b73a49540b0367bea746ea1478878cdbd8b7"
+    },
+    {
+      "id": "seed",
+      "description": "Seed an admin user (human approval required)",
+      "agent": "backend-plan",
+      "prompt_sha256": "553d669b97f377a14678b253c42ad63a6a71d83705ce7ca2accd7c1fdb9f34b4"
+    },
+    {
+      "id": "test",
+      "description": "Run backend unit tests",
+      "agent": "tester",
+      "prompt_sha256": "8ec1b1896e2a59985a7361fe51ac53072bafacbbfaf7fe573074073d99c43b7f"
+    },
+    {
+      "id": "typecheck",
+      "description": "Run the backend TypeScript type-check",
+      "agent": "tester",
+      "prompt_sha256": "b215e5a8bcdd59c41e115f756bb747d25b2bbf8a5e72f255ddf71f10b55a5383"
+    },
+    {
+      "id": "validate",
+      "description": "Run the full backend validation pipeline (requires human approval)",
+      "agent": "tester",
+      "prompt_sha256": "133724985490d89ec8e0a2d5112ec0d14e00ea289790d004ca7c3d2b25fd3ca6"
+    },
+    {
+      "id": "verify",
+      "description": "Read-only verification checks in the tester subagent",
+      "agent": "tester",
+      "subagent": true,
+      "prompt_sha256": "1481c4bf38cf430b02270b3eae8b5eb26c8d72fddf269af3791e068eefc89474"
+    }
+  ],
+  "skills": [
+    {
+      "id": "backend-api-contracts",
+      "description": "RFC 7807 errors, zod validation and OpenAPI alignment for resume-backend",
+      "prompt_sha256": "6ef042b51dd02385a1babd56f900277f80e33850174529b575204d4c61724bc7"
+    },
+    {
+      "id": "backend-security",
+      "description": "Authentication, tokens, uploads and secret-redaction rules for resume-backend",
+      "prompt_sha256": "5d1b786feae11e28564e5fb432bc3e8470790f0531375d7fa54172d509299f7c"
+    },
+    {
+      "id": "backend-testing",
+      "description": "Unit and e2e testing rules for resume-backend",
+      "prompt_sha256": "4382bc3e6fd41e53b51239abe0b4bbf7e5248317a4bdd246a661696e21a17fa2"
+    },
+    {
+      "id": "nestjs-ddd",
+      "description": "DDD vertical boundaries used by resume-backend modules",
+      "prompt_sha256": "92c6fd1982efdb2e1b0b101e5aabc3d39dc1fea5ed9cecfccf80a3a34d1b063d"
+    },
+    {
+      "id": "opencode-config-closeout",
+      "description": "Synchronize the OpenCode contract after intentional config edits",
+      "prompt_sha256": "bd88bfa5a041a19bdc3fc37bb421bd793894be50356a270045eea49582c410ef"
+    },
+    {
+      "id": "prisma-guard",
+      "description": "Safe Prisma schema, generation and migration workflow",
+      "prompt_sha256": "b55f645f78a913c0d2b666d5a06f43e49a86eaa3e0e700e38024956e8959743f"
+    },
+    {
+      "id": "read-only-review",
+      "description": "Format for blocked, read-only code review",
+      "prompt_sha256": "59dc9b5afa99e065da02adfd2f1f2b41acd94d4fe9ad8bdc6c7dae3112767846"
+    }
+  ],
+  "forbidden_top_level_keys": ["permissions", "policies", "plugins", "providers"],
+  "expected_sources": {
+    "agents": ".opencode/agents/*.md",
+    "commands": ".opencode/commands/*.md",
+    "config": "opencode.json",
+    "skills": ".opencode/skills/*/SKILL.md"
+  }
+}
