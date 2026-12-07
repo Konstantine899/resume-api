@@ -13,12 +13,13 @@
 ## 2. Принципы конфигурации
 
 1. Root `opencode.json` — только инфраструктура: `$schema`, `default_agent`, `formatter`, `mcp`, `references`, `instructions`. Никаких inline `agents`/`commands`.
-2. `AGENTS.md` не объявляется в `instructions` — OpenCode V2发现 его автоматически; дублирование убрано.
+2. `AGENTS.md` не объявляется в `instructions` — OpenCode V2 находит его автоматически; дублирование убрано.
 3. Все роли и команды живут в `.opencode/agents/*.md` и `.opencode/commands/*.md`.
 4. Устаревший `.opencode/opencode.json` удалён: он перекрывал root config и содержал V1-ключи `agent`/`permission`/`tools`.
 5. Политики безопасности — machine-enforced через упорядоченные `permissions` rules, а не только текст в промпте.
 6. Никаких хардкод-путей `D:/...`, `/mnt/c/...`, `/mnt/d/...` внутри конфигурации.
 7. `lsp` удалён: V2 сохраняет ключ в схеме, но не запускает language servers. Реальные проверки — `npm run type-check` и `npx prisma validate`.
+8. Оркестрация выделена в отдельную роль `backend-orchestrator`: `backend-plan` стал листовым аналитиком. Делегирование плоское из-за `subagent_depth = 1`; состояние хранится только в `~/.opencode/orchestration/*`.
 
 ## 3. Состав файлов
 
@@ -26,12 +27,12 @@
 | ---------------------------------------- | ----: | --------------------------------------------------------- |
 | `opencode.json`                          |    44 | инфраструктура, default agent, formatter, MCP, references |
 | `AGENTS.md`                              |    31 | auto-discovered инструкция, правила DDD/безопасности/Git  |
-| `.opencode/agents/*.md`                  |   651 | 4 роли                                                    |
-| `.opencode/commands/*.md`                |    56 | 9 slash-команд                                            |
+| `.opencode/agents/*.md`                  |   813 | 5 ролей                                                   |
+| `.opencode/commands/*.md`                |    77 | 10 slash-команд                                           |
 | `.opencode/skills/*/SKILL.md`            |    35 | 7 процедур                                                |
-| `config/opencode-contract.json`          |  1133 | машиночитаемый контракт V2                                |
-| `scripts/check-opencode-contract.mts`    |   849 | проверка контракта + V2-shape + инварианты + self-test    |
-| `scripts/generate-opencode-contract.mts` |   102 | генератор контракта из frontmatter                        |
+| `config/opencode-contract.json`          |  1360 | машиночитаемый контракт V2                                |
+| `scripts/check-opencode-contract.mts`    |   896 | проверка контракта + V2-shape + инварианты + self-test    |
+| `scripts/generate-opencode-contract.mts` |   107 | генератор контракта из frontmatter                        |
 | `scripts/opencode-doctor.mts`            |    45 | единая read-only проверка                                 |
 | `scripts/hash-opencode-prompts.mts`      |    27 | хеши агентов и команд                                     |
 | `scripts/hash-opencode-skills.mts`       |    29 | хеши скиллов                                              |
@@ -41,14 +42,17 @@
 
 Модели закреплены через глобальные алиасы:
 
-| Роль            | Модель                     | Режим            | Назначение                                                     |
-| --------------- | -------------------------- | ---------------- | -------------------------------------------------------------- |
-| `backend-plan`  | `opencode/planner#high`    | primary, default | координация, план, делегирование; без правок и shell           |
-| `backend-build` | `opencode/implementer#low` | subagent         | реализация NestJS/Prisma, тесты, безопасные локальные проверки |
-| `reviewer`      | `opencode/reviewer#high`   | subagent         | read-only ревью DDD-границ, Prisma, RFC 7807, безопасности     |
-| `tester`        | `opencode/tester#low`      | subagent         | read-only проверки без e2e, миграций и мутаций файлов          |
+| Роль                   | Модель                     | Режим            | Назначение                                                       |
+| ---------------------- | -------------------------- | ---------------- | ---------------------------------------------------------------- |
+| `backend-orchestrator` | `opencode/planner#high`    | primary, default | фазы, плоское делегирование, human gates, bounded retry, handoff |
+| `backend-plan`         | `opencode/planner#high`    | subagent         | анализ DDD/Prisma/migration рисков; без делегирования и правок   |
+| `backend-build`        | `opencode/implementer#low` | subagent         | реализация NestJS/Prisma, тесты, безопасные локальные проверки   |
+| `reviewer`             | `opencode/reviewer#high`   | subagent         | read-only ревью DDD-границ, Prisma, RFC 7807, безопасности       |
+| `tester`               | `opencode/tester#low`      | subagent         | read-only проверки без e2e, миграций и мутаций файлов            |
 
-`backend-plan` по умолчанию запрещает `subagent/edit/shell *` и явно разрешает только `backend-build`, `reviewer`, `tester`. Worker'ы запрещают `subagent *`; `reviewer` и `tester` дополнительно запрещают `edit *`.
+`backend-orchestrator` запрещает `edit/shell *`, запрещает `subagent *` и явно разрешает ровно четырёх воркеров: `backend-plan`, `backend-build`, `reviewer`, `tester`. Worker'ы (`backend-plan`, `backend-build`, `reviewer`, `tester`) запрещают `subagent *`; `reviewer` и `tester` дополнительно запрещают `edit *`.
+
+Порядок фаз: `intake → notes → plan → human gate → build → reviewer‖tester → merge → bounded retry (≤2) → handoff`. `reviewer` и `tester` dispatch-ятся в одном turn. Состояние и заметки — только в `~/.opencode/orchestration/*`, никаких state-file в репозитории.
 
 ## 5. Политики безопасности (все роли)
 
@@ -62,12 +66,13 @@
 
 ## 6. Команды
 
-`typecheck`, `lint`, `test`, `prisma-check`, `validate`, `review`, `verify`, `migrate`, `seed`.
+`backend-run`, `typecheck`, `lint`, `test`, `prisma-check`, `validate`, `review`, `verify`, `migrate`, `seed`.
 
+- `backend-run` — точка входа полного workflow; привязана к `backend-orchestrator`, `subagent: false`.
 - Read-only: `typecheck`, `lint`, `test`, `prisma-check`, `review`, `verify`.
 - `validate` полный (`type-check → lint → format:check → test → test:e2e → build`) запускается только человеком: содержит e2e против реальной БД.
 - `migrate` и `seed` мутируют БД — всегда требуют явного одобрения человека.
-- `review` и `verify` используют `subagent: true`.
+- `review` и `verify` используют `subagent: true`; `backend-run` явно использует `subagent: false`.
 
 ## 7. Скиллы
 
@@ -85,9 +90,11 @@
 - требует `$schema = https://opencode.ai/config.json`, отвергает V1 `reference` и массив `references`;
 - отвергает устаревшие ключи агентов `tools`/`temperature`/`permission` и мёртвые действия `lsp`/`doom_loop`;
 - проверяет backend-инварианты: роли, биндинги команд, форму правил, секретные deny, запрет делегирования у worker'ов, запрет e2e у tester;
+- дополнительно проверяет топологию оркестратора: `edit/shell/subagent * deny` и ровно четыре разрешённые цели делегирования; `backend-plan` не имеет права делегировать;
+- инварианты помечены `// @invariant:<key>`; глобальный чекер сравнивает только общие маркеры, backend-only keys не вызывают drift;
 - `--self-test` → `self-test: 13 fixtures passed`.
 
-Генератор контракта умеет читать вложенные `.opencode/skills/*/SKILL.md` и булево поле `subagent`.
+Генератор контракта умеет читать вложенные `.opencode/skills/*/SKILL.md`, булево поле `subagent` (включая `false`) и берёт `default_agent` из root `opencode.json`.
 
 ## 9. Doctor
 
@@ -113,9 +120,10 @@
 Все проверки exit 0:
 
 - `self-test: 13 fixtures passed`;
-- `contract OK: 4 agents, 9 commands, 7 skills` (источник: файлы + `opencode debug agents`);
+- `contract OK: 5 agents, 10 commands, 7 skills` (источник: файлы + `opencode debug agents`);
 - `opencode doctor: 8/8 steps passed`;
-- `lint`, `format:check`, `type-check`, `npx prisma validate`, `git diff --check`.
+- `lint`, `format:check`, `type-check`, `npm test`, `npx prisma validate`, `git diff --check`;
+- глобальный `check-config.mjs --self-test` → `12 fixtures passed`, static-проверки обоих профилей зелёные.
 
 ## 12. Ограничения
 
@@ -124,13 +132,16 @@
 3. Глобальные профили по-прежнему machine-specific; portability достигнута лишь для `references` через `~/.local/share/opencode-references/*`.
 4. Диагностический baseline не создан: в backend нет шумного SCSS/токен-анализатора, который нужно было бы grandfather.
 5. Snapshot-ветка `snapshot/backend-current-2026-12-06` оставлена локально как страховка.
+6. Порядок фаз и human gates остаются prompt-level; machine-enforced пока только deny-правила и топология делегирования.
+7. Параллельность `reviewer`/`tester` формулируется как dispatch в одном turn; строгое доказательство одновременности отсутствует.
 
 ## 13. Команды воспроизведения
 
 ```bash
 npm run opencode:contract:selftest   # self-test: 13 fixtures passed
-npm run check:opencode-contract      # contract OK: 4 agents, 9 commands, 7 skills
+npm run check:opencode-contract      # contract OK: 5 agents, 10 commands, 7 skills
 npm run opencode:doctor              # opencode doctor: 8/8 steps passed
+node /mnt/c/Users/Konstantine/opencode-config/shared/scripts/check-config.mjs --self-test  # 12 fixtures passed
 npm run opencode:contract:generate   # только человек, после правок frontmatter
 npm run opencode:hashes              # пересчёт хешей агентов/команд/скиллов
 ```

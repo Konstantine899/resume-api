@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "backend-plan",
+  "default_agent": "backend-orchestrator",
   "formatter": {
     "prettier": {
       "command": ["npx", "--no-install", "prettier", "--write", "$FILE"],
