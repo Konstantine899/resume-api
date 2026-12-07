@@ -61,7 +61,7 @@ const skills = readDir('skills');
 
 const contract = {
   version: 2,
-  default_agent: 'backend-plan',
+  default_agent: JSON.parse(readFileSync(join(root, 'opencode.json'), 'utf8')).default_agent,
   agents: Object.entries(agents)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([id, entry]) => ({
@@ -79,7 +79,12 @@ const contract = {
       id,
       description: entry.description,
       agent: scalar(entry.front, 'agent'),
-      subagent: ['true', true].includes(scalar(entry.front, 'subagent')) ? true : undefined,
+      subagent:
+        scalar(entry.front, 'subagent') === 'false'
+          ? false
+          : ['true', true].includes(scalar(entry.front, 'subagent'))
+            ? true
+            : undefined,
       prompt_sha256: entry.bodyHash,
     })),
   skills: Object.entries(skills)

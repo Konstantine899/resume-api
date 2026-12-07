@@ -42,6 +42,7 @@ const CONTRACT_VERSION = 2;
 const SCHEMA_URL = 'https://opencode.ai/config.json';
 const DEPRECATED_AGENT_KEYS = ['tools', 'temperature', 'permission'];
 const DEAD_ACTIONS = new Set(['lsp', 'doom_loop']);
+// @invariant:effects
 const VALID_EFFECTS = new Set(['allow', 'deny', 'ask']);
 
 // Prompt hashes are computed over the Markdown body after frontmatter (or the
@@ -194,10 +195,12 @@ function validateInvariants(view, contract) {
     );
   const denied = (perms, action, resource) => hasRule(perms, action, resource, 'deny');
 
+  // @invariant:default-agent
   if (!agents.has(contract.default_agent)) {
     problems.push(`invariants: default_agent "${contract.default_agent}" is not a defined agent`);
   }
 
+  // @invariant:description
   for (const [kind, map] of [
     ['agent', agents],
     ['command', commands],
@@ -210,6 +213,7 @@ function validateInvariants(view, contract) {
     }
   }
 
+  // @invariant:command-agent
   for (const [id, command] of commands) {
     if (!norm(command?.agent).trim()) {
       problems.push(`invariants: command ${id} has no agent binding`);
@@ -248,6 +252,7 @@ function validateInvariants(view, contract) {
   for (const [id, agent] of agents) {
     const perms = Array.isArray(agent?.permissions) ? agent.permissions : [];
     for (const rule of perms) {
+      // @invariant:rule-shape
       if (!rule || typeof rule !== 'object') {
         problems.push(`invariants: agent ${id} has a non-object permission rule`);
         continue;
@@ -258,23 +263,27 @@ function validateInvariants(view, contract) {
       if (typeof rule.resource !== 'string' || !rule.resource.trim()) {
         problems.push(`invariants: agent ${id} has a permission rule with no resource`);
       }
+      // @invariant:effect-enum
       if (!VALID_EFFECTS.has(rule.effect)) {
         problems.push(
           `invariants: agent ${id} has invalid effect ${fmt(rule.effect)} (expected allow/deny/ask)`,
         );
       }
+      // @invariant:skill-exists
       if (rule.action === 'skill' && rule.resource !== '*' && !skillIds.has(rule.resource)) {
         problems.push(
           `invariants: agent ${id} allows skill "${rule.resource}" which is not defined`,
         );
       }
     }
+    // @invariant:worker-subagent
     if (
-      ['backend-build', 'reviewer', 'tester'].includes(id) &&
+      ['backend-plan', 'backend-build', 'reviewer', 'tester'].includes(id) &&
       !hasRule(perms, 'subagent', '*', 'deny')
     ) {
       problems.push(`invariants: worker ${id} must deny all subagent delegation`);
     }
+    // @invariant:readonly-edit
     if (['reviewer', 'tester'].includes(id) && !hasRule(perms, 'edit', '*', 'deny')) {
       problems.push(`invariants: read-only agent ${id} must deny all edits`);
     }
@@ -322,13 +331,47 @@ function validateInvariants(view, contract) {
     }
   }
 
+  // @invariant:backend-plan-no-delegation
   const plan = agents.get('backend-plan');
   if (plan) {
     const perms = Array.isArray(plan.permissions) ? plan.permissions : [];
+    // @invariant:plan-subagent
     if (!hasRule(perms, 'subagent', '*', 'deny')) {
       problems.push('invariants: backend-plan must deny subagent delegation by default');
     }
-    const expectedDelegates = new Set(['backend-build', 'reviewer', 'tester']);
+    const allowed = new Set(
+      perms
+        .filter((rule) => rule && rule.action === 'subagent' && rule.effect === 'allow')
+        .map((rule) => rule.resource),
+    );
+    for (const target of allowed) {
+      problems.push(`invariants: backend-plan must not allow subagent "${target}"`);
+    }
+    // @invariant:plan-shell
+    if (!hasRule(perms, 'edit', '*', 'deny')) {
+      problems.push('invariants: backend-plan must deny all edits');
+    }
+    if (!hasRule(perms, 'shell', '*', 'deny')) {
+      problems.push('invariants: backend-plan must deny all shell commands');
+    }
+  }
+
+  // @invariant:backend-orchestrator-topology
+  const orchestrator = agents.get('backend-orchestrator');
+  if (orchestrator) {
+    const perms = Array.isArray(orchestrator.permissions) ? orchestrator.permissions : [];
+    if (!hasRule(perms, 'edit', '*', 'deny')) {
+      problems.push('invariants: backend-orchestrator must deny all edits');
+    }
+    if (!hasRule(perms, 'shell', '*', 'deny')) {
+      problems.push('invariants: backend-orchestrator must deny all shell commands');
+    }
+    if (!hasRule(perms, 'subagent', '*', 'deny')) {
+      problems.push(
+        'invariants: backend-orchestrator must deny all subagent delegation by default',
+      );
+    }
+    const expectedDelegates = new Set(['backend-plan', 'backend-build', 'reviewer', 'tester']);
     const allowed = new Set(
       perms
         .filter((rule) => rule && rule.action === 'subagent' && rule.effect === 'allow')
@@ -336,19 +379,13 @@ function validateInvariants(view, contract) {
     );
     for (const target of expectedDelegates) {
       if (!allowed.has(target)) {
-        problems.push(`invariants: backend-plan must allow subagent "${target}"`);
+        problems.push(`invariants: backend-orchestrator must allow subagent "${target}"`);
       }
     }
     for (const target of allowed) {
       if (!expectedDelegates.has(target)) {
-        problems.push(`invariants: backend-plan must not allow subagent "${target}"`);
+        problems.push(`invariants: backend-orchestrator must not allow subagent "${target}"`);
       }
-    }
-    if (!hasRule(perms, 'edit', '*', 'deny')) {
-      problems.push('invariants: backend-plan must deny all edits');
-    }
-    if (!hasRule(perms, 'shell', '*', 'deny')) {
-      problems.push('invariants: backend-plan must deny all shell commands');
     }
   }
 
@@ -714,6 +751,15 @@ function invariantSelfTest() {
       ? base
       : [
           rule('subagent', '*', 'deny'),
+          rule('edit', '*', 'deny'),
+          rule('shell', '*', 'deny'),
+          ...base,
+        ];
+    const orchestratorPerms = broken
+      ? base
+      : [
+          rule('subagent', '*', 'deny'),
+          rule('subagent', 'backend-plan', 'allow'),
           rule('subagent', 'backend-build', 'allow'),
           rule('subagent', 'reviewer', 'allow'),
           rule('subagent', 'tester', 'allow'),
@@ -724,6 +770,7 @@ function invariantSelfTest() {
     const worker = (extra = []) =>
       broken ? [...base] : [rule('subagent', '*', 'deny'), ...extra, ...base];
     const agents = new Map([
+      ['backend-orchestrator', { description: 'o', permissions: orchestratorPerms }],
       ['backend-plan', { description: 'p', permissions: planPerms }],
       [
         'backend-build',
@@ -762,7 +809,7 @@ function invariantSelfTest() {
       skills: new Map([['backend-testing', { description: 's' }]]),
     };
   };
-  const contract = { default_agent: 'backend-plan' };
+  const contract = { default_agent: 'backend-orchestrator' };
   const cases = [
     { name: 'invariants-valid', ok: true, view: makeView() },
     {
