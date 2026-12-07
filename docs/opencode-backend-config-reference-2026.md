@@ -106,7 +106,7 @@
 
 ## 10. CI
 
-В `.github/workflows/ci.yml` добавлен job `opencode-contract`: checkout, setup-node по `.node-version`, `npm ci`, установка OpenCode V2, `npm run check:opencode-contract`. Существующий job `validate` по-прежнему поднимает Postgres 17 и прогоняет полный пайплайн.
+В `.github/workflows/ci.yml` добавлен job `opencode-contract`: checkout, setup-node по `.node-version`, `npm ci`, установка OpenCode V2 с пином `curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.2.6`, `npm run check:opencode-contract`. Существующий job `validate` по-прежнему поднимает Postgres 17 и прогоняет полный пайплайн. Тот же пин проверяет глобальный `check-config.mjs`, а портативный setup при необходимости сам установит `2.2.6`.
 
 ## 11. Верификация
 
