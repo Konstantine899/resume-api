@@ -226,7 +226,7 @@ try {
   };
   appendFileSync(logPath, JSON.stringify(entry) + '\n', 'utf8');
   const raw = readFileSync(logPath, 'utf8').trim().split(/\r?\n/).filter(Boolean);
-  if (raw.length > 1000) writeFileSync(logPath, raw.slice(-1000).join('\n') + '\n', 'utf8');
+  if (raw.length > 1000) writeFileSync(logPath, raw.slice(-1000).join('\n') + '\n');
 } finally {
   closeSync(lock);
   try {
