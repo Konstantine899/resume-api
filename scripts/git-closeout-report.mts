@@ -29,10 +29,10 @@ const run = (cmd, args, timeout = 15000) => {
 const lines = [];
 const commands = [];
 const exitCodes = [];
-const record = (cmd, args) => {
+const record = (cmd, args, timeout = 15000) => {
   commands.push(`${cmd} ${args.join(' ')}`.trim());
   try {
-    const out = run(cmd, args);
+    const out = run(cmd, args, timeout);
     exitCodes.push(0);
     return { ok: true, out };
   } catch (error) {
