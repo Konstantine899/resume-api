@@ -371,7 +371,13 @@ function validateInvariants(view, contract) {
         'invariants: backend-orchestrator must deny all subagent delegation by default',
       );
     }
-    const expectedDelegates = new Set(['backend-plan', 'backend-build', 'reviewer', 'tester']);
+    const expectedDelegates = new Set([
+      'backend-plan',
+      'backend-build',
+      'reviewer',
+      'tester',
+      'git-closeout',
+    ]);
     const allowed = new Set(
       perms
         .filter((rule) => rule && rule.action === 'subagent' && rule.effect === 'allow')
@@ -389,6 +395,55 @@ function validateInvariants(view, contract) {
     }
   }
 
+  // @invariant:git-closeout-no-delegation
+  const closeout = agents.get('git-closeout');
+  if (closeout) {
+    const perms = Array.isArray(closeout.permissions) ? closeout.permissions : [];
+    if (!hasRule(perms, 'subagent', '*', 'deny')) {
+      problems.push('invariants: git-closeout must deny subagent delegation by default');
+    }
+    const delegated = perms.filter(
+      (rule) => rule && rule.action === 'subagent' && rule.effect === 'allow',
+    );
+    for (const rule of delegated) {
+      problems.push(`invariants: git-closeout must not allow subagent "${rule.resource}"`);
+    }
+  }
+
+  // @invariant:git-closeout-readonly
+  if (closeout) {
+    const perms = Array.isArray(closeout.permissions) ? closeout.permissions : [];
+    if (!hasRule(perms, 'edit', '*', 'deny')) {
+      problems.push('invariants: git-closeout must deny all edits');
+    }
+  }
+
+  // @invariant:git-closeout-shell
+  if (closeout) {
+    const perms = Array.isArray(closeout.permissions) ? closeout.permissions : [];
+    if (!hasRule(perms, 'shell', '*', 'deny')) {
+      problems.push('invariants: git-closeout must deny all shell commands');
+    }
+    const allowedShells = new Set(
+      perms
+        .filter((rule) => rule && rule.action === 'shell' && rule.effect === 'allow')
+        .map((rule) => rule.resource),
+    );
+    const expectedShells = new Set([
+      'node scripts/git-closeout-report.mts --mode start',
+      'node scripts/git-closeout-report.mts --mode closeout',
+    ]);
+    for (const cmd of expectedShells) {
+      if (!allowedShells.has(cmd)) {
+        problems.push(`invariants: git-closeout must allow shell "${cmd}"`);
+      }
+    }
+    for (const cmd of allowedShells) {
+      if (!expectedShells.has(cmd as string)) {
+        problems.push(`invariants: git-closeout must not allow shell "${cmd}"`);
+      }
+    }
+  }
   return problems;
 }
 
@@ -742,11 +797,20 @@ function invariantSelfTest() {
   };
   const makeView = ({
     broken = false,
+    closeout,
     commandAgent = 'tester',
     unknownSkill = false,
     badEffect = false,
   } = {}) => {
     const base = broken ? [] : common();
+    const closeoutPerms = closeout ?? [
+      rule('subagent', '*', 'deny'),
+      rule('edit', '*', 'deny'),
+      rule('shell', '*', 'deny'),
+      rule('shell', 'node scripts/git-closeout-report.mts --mode start', 'allow'),
+      rule('shell', 'node scripts/git-closeout-report.mts --mode closeout', 'allow'),
+      ...base,
+    ];
     const planPerms = broken
       ? base
       : [
@@ -763,6 +827,7 @@ function invariantSelfTest() {
           rule('subagent', 'backend-build', 'allow'),
           rule('subagent', 'reviewer', 'allow'),
           rule('subagent', 'tester', 'allow'),
+          rule('subagent', 'git-closeout', 'allow'),
           rule('edit', '*', 'deny'),
           rule('shell', '*', 'deny'),
           ...base,
@@ -771,6 +836,7 @@ function invariantSelfTest() {
       broken ? [...base] : [rule('subagent', '*', 'deny'), ...extra, ...base];
     const agents = new Map([
       ['backend-orchestrator', { description: 'o', permissions: orchestratorPerms }],
+      ['git-closeout', { description: 'g', permissions: closeoutPerms }],
       ['backend-plan', { description: 'p', permissions: planPerms }],
       [
         'backend-build',
@@ -820,6 +886,34 @@ function invariantSelfTest() {
     { name: 'invariants-unknown-skill', ok: false, view: makeView({ unknownSkill: true }) },
     { name: 'invariants-worker-delegation', ok: false, view: makeView({ broken: true }) },
     { name: 'invariants-bad-effect', ok: false, view: makeView({ badEffect: true }) },
+    {
+      name: 'invariants-git-closeout-delegates',
+      ok: false,
+      view: makeView({
+        closeout: [
+          rule('subagent', '*', 'deny'),
+          rule('subagent', 'backend-build', 'allow'),
+          rule('edit', '*', 'deny'),
+          rule('shell', '*', 'deny'),
+          rule('shell', 'node scripts/git-closeout-report.mts --mode start', 'allow'),
+          rule('shell', 'node scripts/git-closeout-report.mts --mode closeout', 'allow'),
+        ],
+      }),
+    },
+    {
+      name: 'invariants-git-closeout-shell-escape',
+      ok: false,
+      view: makeView({
+        closeout: [
+          rule('subagent', '*', 'deny'),
+          rule('edit', '*', 'deny'),
+          rule('shell', '*', 'deny'),
+          rule('shell', 'node scripts/git-closeout-report.mts --mode start', 'allow'),
+          rule('shell', 'node scripts/git-closeout-report.mts --mode closeout', 'allow'),
+          rule('shell', 'git push', 'allow'),
+        ],
+      }),
+    },
   ];
   const problems = [];
   for (const testCase of cases) {

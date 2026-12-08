@@ -341,6 +341,11 @@
         },
         {
           "action": "subagent",
+          "resource": "git-closeout",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
           "resource": "backend-build",
           "effect": "allow"
         },
@@ -555,7 +560,7 @@
           "effect": "deny"
         }
       ],
-      "prompt_sha256": "4f7ab894c8fa05857166107bba4702d16e9da4b815b0fb08ab6f2117f1ce44f1"
+      "prompt_sha256": "9561070dfcd9c15decf5a270888915a9bada7852c7964faad93a33cd89d55010"
     },
     {
       "id": "backend-plan",
@@ -771,6 +776,166 @@
         }
       ],
       "prompt_sha256": "2ee3db8898f09273a85b9699a32995a74b74526b515d31d60eb41d17f2902fca"
+    },
+    {
+      "id": "git-closeout",
+      "description": "Read-only git closeout worker: reports branch, commit, PR state and exact human commands; never commits, pushes or merges",
+      "mode": "subagent",
+      "model": "opencode/tester#low",
+      "steps": 16,
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.opencode/orchestration/*",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "external_directory",
+          "resource": "~/.opencode/orchestration/*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "node scripts/git-closeout-report.mts --mode start",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "node scripts/git-closeout-report.mts --mode closeout",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.key",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/*.pem",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git push --force*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git reset --hard*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git clean -fd*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git rebase*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit --amend*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "gh *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "npm publish*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma migrate reset*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "prisma db push*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "restore-db.sh*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pg_restore*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "pkill*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "killall*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "docker compose down*",
+          "effect": "deny"
+        }
+      ],
+      "prompt_sha256": "9792bff1b8bfc26e2ae51a3685ecd3afa9872369a0b6f24911b371dec25b9a66"
     },
     {
       "id": "reviewer",
@@ -1255,6 +1420,13 @@
       "agent": "backend-orchestrator",
       "subagent": false,
       "prompt_sha256": "ad09cc4f867bace11c37b56bc211d0ae85caa183711663adb475e1909bebf5c4"
+    },
+    {
+      "id": "closeout",
+      "description": "Read-only git closeout report: prints branch/PR state and exact human commands",
+      "agent": "git-closeout",
+      "subagent": true,
+      "prompt_sha256": "9a5a6bcde40f616fea806f0d45c841d658e408fd7b1d693d9bf08f017e4fc3f6"
     },
     {
       "id": "lint",

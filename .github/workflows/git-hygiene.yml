@@ -1,0 +1,54 @@
+name: Git hygiene
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    branches: [dev]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Dry-run logic on pull_request
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          fixture='feature/dry-run-fixture|none|2026-01-01T00:00:00Z'
+          name='feature/dry-run-fixture'
+          date='2026-01-01T00:00:00Z'
+          echo "dry-run: $name $date"
+          case "$name" in main|dev|release/*|backup/*) echo 'skip' ;; esac
+          echo 'PR-triggered dry-run OK; no $GITHUB_STEP_SUMMARY writes, no real branches.'
+      - name: Stale branch report
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          branches=$(gh api --paginate "repos/$GITHUB_REPOSITORY/branches" --jq '.[].name')
+          prheads=$(gh pr list --state open --limit 100 --json headRefName --jq '.[].headRefName')
+          now=$(date -u +%s)
+          while IFS= read -r branch; do
+            [ -z "$branch" ] && continue
+            case "$branch" in main|dev|release/*|backup/*) continue ;; esac
+            if printf '%s\n' "$prheads" | grep -Fxq "$branch"; then continue; fi
+            uri=$(printf '%s' "$branch" | jq -r @uri)
+            commit_date=$(gh api "repos/$GITHUB_REPOSITORY/branches/$uri" --jq '.commit.commit.author.date')
+            [ -z "$commit_date" ] && continue
+            ts=$(date -u -d "$commit_date" +%s)
+            age=$(( (now - ts) / 86400 ))
+            if [ "$age" -gt 7 ]; then
+              sha=$(gh api "repos/$GITHUB_REPOSITORY/branches/$uri" --jq '.commit.sha')
+              echo "STALE: $branch — no PR/commit since $commit_date" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$age" -gt 28 ]; then
+                echo "RECOVERY: $branch SHA=$sha" >> "$GITHUB_STEP_SUMMARY"
+                echo "  git push origin --delete $branch" >> "$GITHUB_STEP_SUMMARY"
+                echo "  git checkout -b $branch $sha" >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          done <<< "$branches"
