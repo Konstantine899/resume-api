@@ -1,0 +1,17 @@
+# Git attributes для backend.
+# EOL здесь НЕ фиксируется: в репозитории часть файлов хранится с CRLF,
+# а Prettier использует endOfLine: "auto". Правило text/eol=lf дало бы
+# массовый EOL-дифф. Значения indent/EOL задаются .editorconfig и Prettier.
+# Нормализация EOL — отдельная согласованная задача.
+
+# Бинарные файлы не нормализуются и не диффятся
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff2 binary
+*.eot binary
+*.ttf binary
+*.pdf binary
