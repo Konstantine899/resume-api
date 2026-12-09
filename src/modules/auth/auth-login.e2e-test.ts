@@ -94,15 +94,7 @@ describe('POST /auth/login (SPEC C1/C2/C9)', () => {
   });
 });
 
-describe('no public registration (SPEC C12)', () => {
-  it('POST /auth/register does not exist', async () => {
-    const response = await request(ctx.app.getHttpServer())
-      .post('/auth/register')
-      .send({ email: 'new@test.local', password: 'whatever-123' });
-
-    expect(response.status).toBe(404);
-  });
-});
+// Public registration moved to auth-register.e2e-test.ts (SPEC C12).
 
 describe('GET /auth/me + JwtAuthGuard (SPEC C16)', () => {
   it('401 without Authorization, 401 with garbage, 200 with a valid access token', async () => {

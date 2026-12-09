@@ -12,6 +12,7 @@ import type {
 } from '../domain/ports';
 import type { AccessTokenClaims, TokenRole } from '../domain/token-claims';
 import { RefreshSession } from '../domain/refresh-session';
+import { UserEmailConflictError } from '../../users/application/errors';
 import type { UserAccountsProvider } from './ports';
 
 export class FakeClock implements Clock {
@@ -80,9 +81,32 @@ export interface FakeUserAccount {
 
 export class FakeAccounts implements UserAccountsProvider {
   readonly accounts = new Map<string, FakeUserAccount>();
+  /** Set to make the next `createRegisteredUser` lose to the unique constraint. */
+  failNextCreateWithConflict = false;
+  private nextUserId = 1;
 
   add(account: FakeUserAccount): void {
     this.accounts.set(account.email.trim().toLowerCase(), account);
+  }
+
+  async createRegisteredUser(email: string, passwordHash: string) {
+    const normalized = email.trim().toLowerCase();
+    if (this.failNextCreateWithConflict) {
+      this.failNextCreateWithConflict = false;
+      throw new UserEmailConflictError(normalized);
+    }
+    if (this.accounts.has(normalized)) {
+      throw new UserEmailConflictError(normalized);
+    }
+    const account: FakeUserAccount = {
+      userId: `registered-${this.nextUserId}`,
+      email: normalized,
+      passwordHash,
+      role: 'user',
+    };
+    this.nextUserId += 1;
+    this.accounts.set(normalized, account);
+    return { userId: account.userId, role: account.role };
   }
 
   async findCredentialByEmail(rawEmail: string) {

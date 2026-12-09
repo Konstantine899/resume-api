@@ -1,14 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { UserRepository } from '../domain/user.repository';
-import { User, UserDomainError, type UserRole } from '../domain/user';
+import { User, UserEmailConflictError } from '../domain/user';
+import { toDbRole, toDomainRole } from './role-mapping';
 
-function toDomainRole(role: string): UserRole {
-  if (role === 'ADMIN') {
-    return 'admin';
-  }
-  throw new UserDomainError(`Unknown role from storage: ${role}`);
+/** Prisma's unique-constraint violation code. */
+const UNIQUE_CONSTRAINT_VIOLATION = 'P2002';
+
+function isUniqueConstraintViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === UNIQUE_CONSTRAINT_VIOLATION
+  );
 }
 
 /**
@@ -29,6 +34,25 @@ export class PrismaUserRepository implements UserRepository {
     return row ? this.toDomain(row) : null;
   }
 
+  async create(user: User): Promise<void> {
+    try {
+      await this.prisma.user.create({
+        data: {
+          id: user.id,
+          email: user.email,
+          passwordHash: user.passwordHash,
+          role: toDbRole(user.role),
+          createdAt: user.createdAt,
+        },
+      });
+    } catch (error) {
+      if (isUniqueConstraintViolation(error)) {
+        throw new UserEmailConflictError(user.email);
+      }
+      throw error;
+    }
+  }
+
   async save(user: User): Promise<void> {
     await this.prisma.user.upsert({
       where: { email: user.email },
@@ -36,12 +60,12 @@ export class PrismaUserRepository implements UserRepository {
         id: user.id,
         email: user.email,
         passwordHash: user.passwordHash,
-        role: 'ADMIN',
+        role: toDbRole(user.role),
         createdAt: user.createdAt,
       },
       update: {
         passwordHash: user.passwordHash,
-        role: 'ADMIN',
+        role: toDbRole(user.role),
       },
     });
   }

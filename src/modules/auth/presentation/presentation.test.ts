@@ -8,7 +8,7 @@ import {
   refreshCookieOptions,
 } from './cookie';
 import { AUTH_RATE_LIMIT, AUTH_RATE_WINDOW_MS, ipAndLoginTracker } from './throttle';
-import { loginSchema } from './schemas';
+import { loginSchema, registerSchema } from './schemas';
 import { parseBody } from './validation';
 
 describe('refresh cookie flags (SPEC C9)', () => {
@@ -81,5 +81,52 @@ describe('login body validation (defense in depth)', () => {
       BadRequestException,
     );
     expect(() => parseBody(loginSchema, undefined)).toThrow(BadRequestException);
+  });
+});
+
+describe('register body validation (SPEC C12)', () => {
+  it('accepts a valid body with and without deviceId', () => {
+    expect(
+      parseBody(registerSchema, {
+        email: 'new@test.local',
+        password: 'long-enough',
+        deviceId: 'phone_1',
+      }),
+    ).toEqual({ email: 'new@test.local', password: 'long-enough', deviceId: 'phone_1' });
+    expect(parseBody(registerSchema, { email: 'new@test.local', password: 'long-enough' })).toEqual(
+      {
+        email: 'new@test.local',
+        password: 'long-enough',
+      },
+    );
+  });
+
+  it('rejects a missing password and a short password', () => {
+    expect(() => parseBody(registerSchema, { email: 'new@test.local' })).toThrow(
+      BadRequestException,
+    );
+    expect(() => parseBody(registerSchema, { email: 'new@test.local', password: 'short' })).toThrow(
+      BadRequestException,
+    );
+  });
+
+  it('rejects a malformed deviceId', () => {
+    expect(() =>
+      parseBody(registerSchema, {
+        email: 'new@test.local',
+        password: 'long-enough',
+        deviceId: 'bad device id!',
+      }),
+    ).toThrow(BadRequestException);
+  });
+
+  it('rejects a smuggled role field (mass assignment)', () => {
+    expect(() =>
+      parseBody(registerSchema, {
+        email: 'new@test.local',
+        password: 'long-enough',
+        role: 'admin',
+      }),
+    ).toThrow(BadRequestException);
   });
 });

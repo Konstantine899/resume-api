@@ -7,6 +7,8 @@ import type { User } from './user';
 export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
   findById(id: string): Promise<User | null>;
-  /** Upsert keyed by the unique email. */
+  /** Insert-only; a duplicate email surfaces as `UserEmailConflictError`. */
+  create(user: User): Promise<void>;
+  /** Upsert keyed by the unique email (seed path). */
   save(user: User): Promise<void>;
 }

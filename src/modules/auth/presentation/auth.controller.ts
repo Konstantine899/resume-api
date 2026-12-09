@@ -19,6 +19,7 @@ import { LoginUseCase } from '../application/login.use-case';
 import { LogoutUseCase } from '../application/logout.use-case';
 import { MeUseCase } from '../application/me.use-case';
 import { RefreshUseCase } from '../application/refresh.use-case';
+import { RegisterUseCase } from '../application/register.use-case';
 import { AUTH_CONFIG, type AuthConfig } from '../auth.tokens';
 import {
   REFRESH_COOKIE_NAME,
@@ -29,7 +30,8 @@ import {
 import { clearRefreshCookieOptions, readCookie, refreshCookieOptions } from './cookie';
 import { AUTH_REQUIRED, JwtAuthGuard, type AuthRequest } from './jwt-auth.guard';
 import { RefreshOriginGuard } from './origin.guard';
-import { loginSchema } from './schemas';
+import { RegisterIpThrottleGuard } from './register-ip-throttle.guard';
+import { loginSchema, registerSchema } from './schemas';
 import { AUTH_RATE_LIMIT, AUTH_RATE_WINDOW_MS, ipAndLoginTracker } from './throttle';
 import { parseBody } from './validation';
 
@@ -50,8 +52,41 @@ export class AuthController {
     @Inject(RefreshUseCase) private readonly refreshUseCase: RefreshUseCase,
     @Inject(LogoutUseCase) private readonly logoutUseCase: LogoutUseCase,
     @Inject(MeUseCase) private readonly meUseCase: MeUseCase,
+    @Inject(RegisterUseCase) private readonly registerUseCase: RegisterUseCase,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
+
+  @Post('register')
+  @UseGuards(RegisterIpThrottleGuard)
+  @HttpCode(HttpStatus.OK)
+  @Throttle(AUTH_THROTTLE)
+  @ApiOperation({ summary: 'Create a user account and issue an access token + refresh cookie' })
+  @ApiOkResponse({
+    description: 'Access token in the body (15m), refresh token in an httpOnly cookie (30d)',
+  })
+  @ApiResponse({ status: 400, description: 'Malformed body (strict schema)' })
+  @ApiResponse({
+    status: 409,
+    description: 'Email already registered (urn:resume-api:email-already-registered)',
+  })
+  @ApiResponse({ status: 429, description: 'More than 5/minute per IP+email or 10/minute per IP' })
+  async register(
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokenPairResponse> {
+    const command = parseBody(registerSchema, body);
+    try {
+      const pair = await this.registerUseCase.execute(command);
+      res.cookie(
+        REFRESH_COOKIE_NAME,
+        pair.refreshToken,
+        refreshCookieOptions(this.config.cookiePath),
+      );
+      return toTokenPairResponse(pair);
+    } catch (error) {
+      throw mapAuthError(error);
+    }
+  }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
