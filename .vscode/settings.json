@@ -1,0 +1,80 @@
+{
+  // TypeScript 6.0.3 из node_modules.
+  // В multi-root эти два ключа игнорируются: путь задан в resume.code-workspace.
+  // Блок актуален, когда папка открыта отдельным окном.
+  "js/ts.tsdk.path": "node_modules/typescript/lib",
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+
+  // ESLint 10 flat: useFlatConfig не задаём
+  "eslint.enable": true,
+  "eslint.run": "onSave",
+  "eslint.validate": ["javascript", "typescript"],
+  "eslint.format.enable": false,
+
+  // Prettier — единственный форматтер
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[markdown]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[prisma]": { "editor.defaultFormatter": "Prisma.prisma" },
+  "prettier.requireConfig": true,
+
+  // Орфография: русский + английский; неизвестные слова добавлять через quick fix
+  "cSpell.language": "en,ru",
+  "cSpell.ignorePaths": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/package-lock.json",
+    "**/src/generated/prisma/**",
+    "**/uploads/**",
+    "**/.serena/**"
+  ],
+  "cSpell.words": [
+    "dbobsidian",
+    "nestjs",
+    "nvmrc",
+    "openapi",
+    "prisma",
+    "resume",
+    "rfc7807",
+    "stylelint",
+    "tsconfig",
+    "vitest"
+  ],
+
+  "testing.automaticallyOpenTestResults": "neverOpen",
+
+  // Артефакты
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/.serena": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/.serena": true,
+    "**/src/generated/prisma": true,
+    "**/uploads": true,
+    "**/package-lock.json": true
+  },
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/coverage/**": true,
+    "**/.serena/**": true,
+    "**/src/generated/prisma/**": true,
+    "**/uploads/**": true
+  }
+}

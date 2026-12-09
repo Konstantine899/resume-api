@@ -1,0 +1,164 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "backend: db up",
+      "type": "shell",
+      "command": "docker compose up -d db",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "backend: db test up",
+      "type": "shell",
+      "command": "docker compose up -d db-test",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared" }
+    },
+    {
+      "label": "backend: prisma generate",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run prisma:generate",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "backend: prisma migrate dev",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run migrate:dev",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "dependsOn": ["backend: db up"],
+      "dependsOrder": "sequence",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true }
+    },
+    {
+      "label": "backend: build",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run build",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "backend: prepare",
+      "dependsOn": ["backend: db up", "backend: build"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "backend: type-check",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run type-check",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "backend: lint",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run lint",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "backend: test",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run test",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "backend: test e2e",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run test:e2e",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "dependsOn": ["backend: db test up"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "backend: validate",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run validate",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "backend: dev api",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run dev:api",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "isBackground": true,
+      "dependsOn": ["backend: build"],
+      "dependsOrder": "sequence",
+      "problemMatcher": {
+        "owner": "backend-node",
+        "pattern": { "regexp": "^$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^.*$",
+          "endsPattern": "Listening on http://localhost:3000"
+        }
+      }
+    },
+    {
+      "label": "backend: dev",
+      "type": "shell",
+      "command": "source \"$NVM_DIR/nvm.sh\" && nvm use --silent 26.13.0 && npm run dev",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "/bin/bash", "args": ["-lc"] },
+        "env": { "NVM_DIR": "${env:HOME}/.nvm" }
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "backend-node",
+        "pattern": { "regexp": "^$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^.*$",
+          "endsPattern": "Listening on http://localhost:3000"
+        }
+      }
+    }
+  ]
+}
