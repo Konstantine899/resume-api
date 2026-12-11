@@ -1,0 +1,197 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  CreateJobUseCase,
+  CreateProjectUseCase,
+  DryRunContentImporter,
+  UpdateJobUseCase,
+  UpdateProjectUseCase,
+  UpsertAboutUseCase,
+  UpsertContactUseCase,
+  UpsertSkillCategoryUseCase,
+  UpsertTechnologyUseCase,
+} from './use-cases';
+import type { ContentTransactionRunner } from './ports';
+import type {
+  AboutRepository,
+  ContactRepository,
+  JobRepository,
+  ProjectRepository,
+  SkillCategoryRepository,
+  TechnologyRepository,
+} from '../domain/ports';
+
+const validAbout = {
+  fullName: 'Test User',
+  descriptions: [{ en: 'Engineer', ru: 'Инженер' }],
+};
+
+const validProject = (title: string) => ({
+  title,
+  description: { en: 'desc', ru: 'описание' },
+  techIcons: [],
+  image: '',
+  featured: false,
+});
+
+const validJob = () => ({
+  company: 'ACME',
+  position: { en: 'Engineer', ru: 'Инженер' },
+  period: '2020 - 2021',
+  startDate: '2020-01-01',
+  endDate: null,
+  description: { en: ['did things'], ru: ['сделал'] },
+  technologies: ['Node'],
+  location: 'Remote',
+  current: false,
+  employmentType: 'Full-time',
+  level: 'Senior',
+  featured: false,
+});
+
+interface Fakes {
+  importer: DryRunContentImporter;
+  runInTransaction: ReturnType<typeof vi.fn>;
+  upsertAbout: { execute: ReturnType<typeof vi.fn> };
+  createProject: { execute: ReturnType<typeof vi.fn> };
+  createJob: { execute: ReturnType<typeof vi.fn> };
+}
+
+function buildImporter(overrides: { runner?: ContentTransactionRunner } = {}): Fakes {
+  const aboutRepo = {
+    get: vi.fn().mockResolvedValue(null),
+    save: vi.fn().mockResolvedValue(undefined),
+  } as unknown as AboutRepository;
+  const contactRepo = {
+    get: vi.fn().mockResolvedValue(null),
+    save: vi.fn().mockResolvedValue(undefined),
+  } as unknown as ContactRepository;
+  const projectRepo = {
+    findById: vi.fn().mockResolvedValue(null),
+    list: vi.fn().mockResolvedValue([]),
+    save: vi.fn().mockResolvedValue(undefined),
+    delete: vi.fn().mockResolvedValue(undefined),
+  } as unknown as ProjectRepository;
+  const skillRepo = {
+    findByCategory: vi.fn().mockResolvedValue(null),
+    list: vi.fn().mockResolvedValue([]),
+    save: vi.fn().mockResolvedValue(undefined),
+    delete: vi.fn().mockResolvedValue(undefined),
+  } as unknown as SkillCategoryRepository;
+  const jobRepo = {
+    findById: vi.fn().mockResolvedValue(null),
+    list: vi.fn().mockResolvedValue([]),
+    save: vi.fn().mockResolvedValue(undefined),
+    delete: vi.fn().mockResolvedValue(undefined),
+  } as unknown as JobRepository;
+  const technologyRepo = {
+    findByKey: vi.fn().mockResolvedValue(null),
+    list: vi.fn().mockResolvedValue([]),
+    save: vi.fn().mockResolvedValue(undefined),
+    delete: vi.fn().mockResolvedValue(undefined),
+  } as unknown as TechnologyRepository;
+
+  const runInTransaction = vi.fn(async (work: () => Promise<unknown>) => work());
+  const runner = overrides.runner ?? ({ runInTransaction } as unknown as ContentTransactionRunner);
+
+  const upsertAbout = { execute: vi.fn().mockResolvedValue(undefined) };
+  const createProject = { execute: vi.fn().mockResolvedValue(undefined) };
+  const createJob = { execute: vi.fn().mockResolvedValue(undefined) };
+
+  const importer = new DryRunContentImporter(
+    aboutRepo,
+    contactRepo,
+    projectRepo,
+    skillRepo,
+    jobRepo,
+    technologyRepo,
+    upsertAbout as unknown as UpsertAboutUseCase,
+    { execute: vi.fn() } as unknown as UpsertContactUseCase,
+    createProject as unknown as CreateProjectUseCase,
+    { execute: vi.fn() } as unknown as UpdateProjectUseCase,
+    { execute: vi.fn() } as unknown as UpsertSkillCategoryUseCase,
+    createJob as unknown as CreateJobUseCase,
+    { execute: vi.fn() } as unknown as UpdateJobUseCase,
+    { execute: vi.fn() } as unknown as UpsertTechnologyUseCase,
+    runner,
+  );
+
+  return { importer, runInTransaction, upsertAbout, createProject, createJob };
+}
+
+describe('DryRunContentImporter transaction runner', () => {
+  it('runs apply work through the transaction runner exactly once when dryRun is false', async () => {
+    const { importer, runInTransaction, upsertAbout } = buildImporter();
+    await importer.execute({ dump: { about: validAbout }, dryRun: false });
+    expect(runInTransaction).toHaveBeenCalledOnce();
+    expect(upsertAbout.execute).toHaveBeenCalledOnce();
+  });
+
+  it('runs a multi-item batch inside a single transaction call', async () => {
+    let inside = false;
+    const invokedInside: string[] = [];
+    const runInTransaction = vi.fn(async (work: () => Promise<unknown>) => {
+      inside = true;
+      try {
+        return await work();
+      } finally {
+        inside = false;
+      }
+    });
+
+    const { importer, upsertAbout, createProject, createJob } = buildImporter({
+      runner: { runInTransaction } as unknown as ContentTransactionRunner,
+    });
+
+    const record = (label: string) => (): void => {
+      if (inside) invokedInside.push(label);
+    };
+    upsertAbout.execute.mockImplementation(record('about'));
+    createProject.execute.mockImplementation(record('projects'));
+    createJob.execute.mockImplementation(record('jobs'));
+
+    const result = await importer.execute({
+      dump: {
+        about: validAbout,
+        projects: [validProject('One'), validProject('Two')],
+        jobs: [validJob()],
+      },
+      dryRun: false,
+    });
+
+    expect(result.applied).toBe(true);
+    expect(result.counts.total).toBe(4);
+    expect(runInTransaction).toHaveBeenCalledOnce();
+    expect(upsertAbout.execute).toHaveBeenCalledOnce();
+    expect(createProject.execute).toHaveBeenCalledTimes(2);
+    expect(createJob.execute).toHaveBeenCalledOnce();
+    expect(invokedInside).toEqual(['about', 'projects', 'projects', 'jobs']);
+  });
+
+  it('does not invoke the transaction runner when dryRun is true', async () => {
+    const { importer, runInTransaction, upsertAbout } = buildImporter();
+    await importer.execute({ dump: { about: validAbout }, dryRun: true });
+    expect(runInTransaction).not.toHaveBeenCalled();
+    expect(upsertAbout.execute).not.toHaveBeenCalled();
+  });
+
+  it('maps a rejecting runner to an (apply) error with applied false', async () => {
+    const runner = {
+      runInTransaction: vi.fn().mockRejectedValue(new Error('tx failed')),
+    } as unknown as ContentTransactionRunner;
+    const { importer } = buildImporter({ runner });
+    const result = await importer.execute({ dump: { about: validAbout }, dryRun: false });
+    expect(result.applied).toBe(false);
+    expect(result.errors).toEqual([{ path: '(apply)', message: 'tx failed' }]);
+  });
+
+  it('reports applied items on success', async () => {
+    const { importer } = buildImporter();
+    const result = await importer.execute({ dump: { about: validAbout }, dryRun: false });
+    expect(result.applied).toBe(true);
+    expect(result.dryRun).toBe(false);
+    expect(result.counts.about).toBe(1);
+    expect(result.newCounts.about).toBe(1);
+    expect(result.new).toBe(1);
+  });
+});

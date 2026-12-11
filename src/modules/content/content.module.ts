@@ -14,12 +14,14 @@ import {
 import {
   ABOUT_REPOSITORY,
   CONTACT_REPOSITORY,
+  CONTENT_TRANSACTION_RUNNER,
   JOB_REPOSITORY,
   PROJECT_REPOSITORY,
   SITE_SETTINGS_REPOSITORY,
   SKILL_CATEGORY_REPOSITORY,
   TECHNOLOGY_REPOSITORY,
 } from './content.tokens';
+import { PrismaTransactionRunner } from './infrastructure/prisma-transaction.runner';
 import {
   CreateJobUseCase,
   CreateProjectUseCase,
@@ -79,6 +81,7 @@ import { SiteSettingsController } from './presentation/site-settings.controller'
     { provide: JOB_REPOSITORY, useClass: PrismaJobRepository },
     { provide: TECHNOLOGY_REPOSITORY, useClass: PrismaTechnologyRepository },
     { provide: SITE_SETTINGS_REPOSITORY, useClass: PrismaSiteSettingsRepository },
+    { provide: CONTENT_TRANSACTION_RUNNER, useClass: PrismaTransactionRunner },
     GetAboutUseCase,
     UpsertAboutUseCase,
     UpsertSiteSettingsUseCase,
