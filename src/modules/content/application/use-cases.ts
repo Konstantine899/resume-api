@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Inject, Injectable, Optional } from '@nestjs/common';
-import { PrismaService } from '../../../prisma/prisma.service';
+import { Inject, Injectable } from '@nestjs/common';
 import { legacyImportSchema, type LegacyImportPayload } from './import-schemas';
+import type { ContentTransactionRunner } from './ports';
 
 import {
   AboutContent,
@@ -37,6 +37,7 @@ import type {
 import {
   ABOUT_REPOSITORY,
   CONTACT_REPOSITORY,
+  CONTENT_TRANSACTION_RUNNER,
   JOB_REPOSITORY,
   PROJECT_REPOSITORY,
   SITE_SETTINGS_REPOSITORY,
@@ -383,7 +384,8 @@ export class DryRunContentImporter {
     private readonly createJob: CreateJobUseCase,
     private readonly updateJob: UpdateJobUseCase,
     private readonly upsertTechnology: UpsertTechnologyUseCase,
-    @Optional() private readonly prisma?: PrismaService,
+    @Inject(CONTENT_TRANSACTION_RUNNER)
+    private readonly txRunner: ContentTransactionRunner,
   ) {}
 
   async execute(payload: unknown, dryRunOverride?: boolean): Promise<ImportResult> {
@@ -632,7 +634,8 @@ export class DryRunContentImporter {
       );
     }
 
-    // Apply via repositories/use-cases, wrapped in a transaction when possible.
+    // Apply via repositories/use-cases inside the transaction envelope. The envelope only wraps
+    // the call: repositories still use the root Prisma client, so this import is not atomic.
     try {
       const applyWork = async (): Promise<void> => {
         if (dump.about) {
@@ -665,13 +668,7 @@ export class DryRunContentImporter {
         }
       };
 
-      if (this.prisma) {
-        await this.prisma.$transaction(async () => {
-          await applyWork();
-        });
-      } else {
-        await applyWork();
-      }
+      await this.txRunner.runInTransaction(() => applyWork());
     } catch (e) {
       const err = { path: '(apply)', message: (e as Error).message };
       return this.makeResult(
