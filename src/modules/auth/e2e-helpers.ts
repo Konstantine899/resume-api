@@ -12,15 +12,51 @@ import { createApp } from '../../create-app';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher';
 
-/** Defaults so the suites also run on a fresh checkout without a .env file. */
+/**
+ * The test database (`docker compose` service `db-test`, port 5433). E2E must
+ * never point at the development database, so this default is applied
+ * unconditionally at the start of every suite.
+ */
+const DEFAULT_E2E_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5433/resume_api_test';
+
+/**
+ * Prepares the process environment for e2e. `config/env` imports
+ * `dotenv/config`, so a developer `.env` may already have set `DATABASE_URL` to
+ * the port-5432 dev database before this runs; the test URL is therefore
+ * assigned unconditionally (overriding `.env`) so a later import order can
+ * never redirect the suite to the dev database. Only the test process is
+ * affected — no `.env` file or user config is edited.
+ */
 export function prepareE2EEnv(): Env {
-  if (!process.env['DATABASE_URL']) {
-    process.env['DATABASE_URL'] = 'postgresql://postgres:postgres@localhost:5432/resume_api';
-  }
+  process.env['DATABASE_URL'] = process.env['E2E_DATABASE_URL'] ?? DEFAULT_E2E_DATABASE_URL;
   if (!process.env['JWT_SECRET']) {
     process.env['JWT_SECRET'] = 'e2e-only-secret-not-for-production-0123456789';
   }
   return parseEnv(process.env);
+}
+
+/**
+ * Guards a destructive suite against the dev database: the URL must target the
+ * test port `5433` or a database name ending in `_test`. The error names the
+ * target as `host:port/db` only — credentials are never printed.
+ */
+export function assertE2EDatabase(): void {
+  const raw = process.env['DATABASE_URL'] ?? '';
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error('E2E safety: DATABASE_URL is not a valid connection URL');
+  }
+  const port = url.port;
+  const database = url.pathname.replace(/^\//, '');
+  if (port !== '5433' && !database.endsWith('_test')) {
+    const safe = `${url.hostname}:${port || '(default)'}/${database}`;
+    throw new Error(
+      `E2E safety: refusing to run destructive tests against ${safe}. ` +
+        'Use E2E_DATABASE_URL on port 5433 or a database name ending in "_test".',
+    );
+  }
 }
 
 export interface E2EContext {
@@ -34,14 +70,19 @@ export async function bootApp(env: Env): Promise<E2EContext> {
   return { app, prisma: app.get(PrismaService) };
 }
 
+/** Prisma role values used by the e2e fixtures. */
+export type E2ERole = 'ADMIN' | 'USER';
+
 export async function createE2EUser(
   prisma: PrismaService,
   email: string,
   password: string,
+  /** Defaults to the historical admin fixture; pass `'USER'` for non-admin cases. */
+  role: E2ERole = 'ADMIN',
 ): Promise<string> {
   const hasher = new Argon2PasswordHasher();
   const user = await prisma.user.create({
-    data: { email, passwordHash: await hasher.hash(password), role: 'ADMIN' },
+    data: { email, passwordHash: await hasher.hash(password), role },
   });
   return user.id;
 }

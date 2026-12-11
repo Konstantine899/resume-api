@@ -13,7 +13,14 @@ import {
 
 import { JwtAuthGuard } from '../../auth/presentation/jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
-import type { AboutContentProps } from '../domain/aggregates';
+import type {
+  AboutContentProps,
+  ContactContentProps,
+  JobProps,
+  ProjectProps,
+  SkillCategoryProps,
+  TechnologyProps,
+} from '../domain/aggregates';
 import type { Response } from 'express';
 import {
   aboutUpsertSchema,
@@ -82,7 +89,7 @@ export class AboutController {
     private readonly getAbout: GetAboutUseCase,
     private readonly upsertAbout: UpsertAboutUseCase,
   ) {}
-  @Get() async get() {
+  @Get() async get(): Promise<AboutContentProps | null> {
     const result = await this.getAbout.execute();
     return result ? result.toProps() : null;
   }
@@ -107,12 +114,14 @@ export class ContactController {
     private readonly getContact: GetContactUseCase,
     private readonly upsertContact: UpsertContactUseCase,
   ) {}
-  @Get() get() {
-    return this.getContact.execute();
+  @Get() async get(): Promise<ContactContentProps | null> {
+    const result = await this.getContact.execute();
+    return result ? result.toProps() : null;
   }
-  @Put() @UseGuards(...GUARDS) upsert(@Body() body: unknown) {
+  @Put() @UseGuards(...GUARDS) async upsert(@Body() body: unknown): Promise<ContactContentProps> {
     const cmd: ContactUpsertCommand = parseOrThrow<ContactUpsertCommand>(contactUpsertSchema, body);
-    return this.upsertContact.execute(cmd);
+    const result = await this.upsertContact.execute(cmd);
+    return result.toProps();
   }
 }
 
@@ -125,20 +134,27 @@ export class ProjectController {
     private readonly update: UpdateProjectUseCase,
     private readonly remove: DeleteProjectUseCase,
   ) {}
-  @Get() listAll() {
-    return this.list.execute();
+  @Get() async listAll(): Promise<ProjectProps[]> {
+    const items = await this.list.execute();
+    return items.map((item) => item.toProps());
   }
-  @Get(':id') getOne(@Param('id') id: string) {
-    return this.get.execute(id);
+  @Get(':id') async getOne(@Param('id') id: string): Promise<ProjectProps> {
+    const item = await this.get.execute(id);
+    return item.toProps();
   }
-  @Post() @UseGuards(...GUARDS) createOne(@Body() body: unknown) {
+  @Post() @UseGuards(...GUARDS) async createOne(@Body() body: unknown): Promise<ProjectProps> {
     const cmd: ProjectCreateCommand = parseOrThrow<ProjectCreateCommand>(projectCreateSchema, body);
-    return this.create.execute(cmd);
+    const item = await this.create.execute(cmd);
+    return item.toProps();
   }
-  @Put(':id') @UseGuards(...GUARDS) updateOne(@Param('id') id: string, @Body() body: unknown) {
+  @Put(':id') @UseGuards(...GUARDS) async updateOne(
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<ProjectProps> {
     const cmd: ProjectUpdateCommand = parseOrThrow<ProjectUpdateCommand>(projectUpdateSchema, body);
     cmd.id = id;
-    return this.update.execute(cmd);
+    const item = await this.update.execute(cmd);
+    return item.toProps();
   }
   @Delete(':id') @UseGuards(...GUARDS) removeOne(@Param('id') id: string) {
     return this.remove.execute(id);
@@ -152,15 +168,17 @@ export class SkillController {
     private readonly upsert: UpsertSkillCategoryUseCase,
     private readonly remove: DeleteSkillCategoryUseCase,
   ) {}
-  @Get() listAll() {
-    return this.list.execute();
+  @Get() async listAll(): Promise<SkillCategoryProps[]> {
+    const items = await this.list.execute();
+    return items.map((item) => item.toProps());
   }
-  @Put() @UseGuards(...GUARDS) upsertOne(@Body() body: unknown) {
+  @Put() @UseGuards(...GUARDS) async upsertOne(@Body() body: unknown): Promise<SkillCategoryProps> {
     const cmd: SkillCategoryUpsertCommand = parseOrThrow<SkillCategoryUpsertCommand>(
       skillCategoryUpsertSchema,
       body,
     );
-    return this.upsert.execute(cmd);
+    const item = await this.upsert.execute(cmd);
+    return item.toProps();
   }
   @Delete(':category') @UseGuards(...GUARDS) removeOne(@Param('category') category: string) {
     return this.remove.execute(category);
@@ -176,20 +194,27 @@ export class JobController {
     private readonly update: UpdateJobUseCase,
     private readonly remove: DeleteJobUseCase,
   ) {}
-  @Get() listAll() {
-    return this.list.execute();
+  @Get() async listAll(): Promise<JobProps[]> {
+    const items = await this.list.execute();
+    return items.map((item) => item.toProps());
   }
-  @Get(':id') getOne(@Param('id') id: string) {
-    return this.get.execute(id);
+  @Get(':id') async getOne(@Param('id') id: string): Promise<JobProps> {
+    const item = await this.get.execute(id);
+    return item.toProps();
   }
-  @Post() @UseGuards(...GUARDS) createOne(@Body() body: unknown) {
+  @Post() @UseGuards(...GUARDS) async createOne(@Body() body: unknown): Promise<JobProps> {
     const cmd: JobCreateCommand = parseOrThrow<JobCreateCommand>(jobCreateSchema, body);
-    return this.create.execute(cmd);
+    const item = await this.create.execute(cmd);
+    return item.toProps();
   }
-  @Put(':id') @UseGuards(...GUARDS) updateOne(@Param('id') id: string, @Body() body: unknown) {
+  @Put(':id') @UseGuards(...GUARDS) async updateOne(
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<JobProps> {
     const cmd: JobUpdateCommand = parseOrThrow<JobUpdateCommand>(jobUpdateSchema, body);
     cmd.id = id;
-    return this.update.execute(cmd);
+    const item = await this.update.execute(cmd);
+    return item.toProps();
   }
   @Delete(':id') @UseGuards(...GUARDS) removeOne(@Param('id') id: string) {
     return this.remove.execute(id);
@@ -203,15 +228,17 @@ export class TechnologyController {
     private readonly upsert: UpsertTechnologyUseCase,
     private readonly remove: DeleteTechnologyUseCase,
   ) {}
-  @Get() listAll() {
-    return this.list.execute();
+  @Get() async listAll(): Promise<TechnologyProps[]> {
+    const items = await this.list.execute();
+    return items.map((item) => item.toProps());
   }
-  @Put() @UseGuards(...GUARDS) upsertOne(@Body() body: unknown) {
+  @Put() @UseGuards(...GUARDS) async upsertOne(@Body() body: unknown): Promise<TechnologyProps> {
     const cmd: TechnologyUpsertCommand = parseOrThrow<TechnologyUpsertCommand>(
       technologyUpsertSchema,
       body,
     );
-    return this.upsert.execute(cmd);
+    const item = await this.upsert.execute(cmd);
+    return item.toProps();
   }
   @Delete(':key') @UseGuards(...GUARDS) removeOne(@Param('key') key: string) {
     return this.remove.execute(key);

@@ -1,9 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { UserRole } from '../domain/user';
-import { User, UserDomainError } from '../domain/user';
+import {
+  User,
+  UserDomainError,
+  UserEmailConflictError as DomainUserEmailConflictError,
+} from '../domain/user';
 import type { UserRepository } from '../domain/user.repository';
 import { USER_REPOSITORY } from '../users.tokens';
+import { UserEmailConflictError } from './errors';
 
 export interface UserCredential {
   userId: string;
@@ -20,6 +25,11 @@ export interface UserProfile {
 export interface AdminSeedResult {
   email: string;
   created: boolean;
+}
+
+export interface RegisteredUser {
+  userId: string;
+  role: UserRole;
 }
 
 /**
@@ -46,6 +56,23 @@ export class UserAccountsService {
       return null;
     }
     return { id: user.id, email: user.email, role: user.role };
+  }
+
+  /**
+   * Inserts a publicly registered account (`role: user`). The repository
+   * translates a duplicate email (Prisma P2002) into `UserEmailConflictError`.
+   */
+  async createRegisteredUser(rawEmail: string, passwordHash: string): Promise<RegisteredUser> {
+    const user = User.createRegistered({ email: rawEmail, passwordHash });
+    try {
+      await this.users.create(user);
+    } catch (error) {
+      if (error instanceof DomainUserEmailConflictError) {
+        throw new UserEmailConflictError(user.email);
+      }
+      throw error;
+    }
+    return { userId: user.id, role: user.role };
   }
 
   /**

@@ -9,9 +9,9 @@ import type { SiteSettingsUpsertCommand } from '../application/commands';
 const GUARDS = [JwtAuthGuard, RolesGuard];
 
 /**
- * Public read of the singleton site settings document. Keeping this in the
- * `content` module matches the existing ownership boundary for public-facing
- * content; updates remain admin-only.
+ * Site settings document. Both reads and writes are admin-only: the global
+ * default-deny guard covers `GET`, and `PUT` additionally carries the
+ * route-level guards.
  */
 @Controller('site/settings')
 export class SiteSettingsController {

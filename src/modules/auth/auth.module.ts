@@ -8,6 +8,7 @@ import { LoginUseCase } from './application/login.use-case';
 import { LogoutUseCase } from './application/logout.use-case';
 import { MeUseCase } from './application/me.use-case';
 import { RefreshUseCase } from './application/refresh.use-case';
+import { RegisterUseCase } from './application/register.use-case';
 import {
   ACCESS_TOKEN_ISSUER,
   AUTH_CONFIG,
@@ -25,6 +26,7 @@ import { SystemClock } from './infrastructure/system-clock';
 import { AuthController } from './presentation/auth.controller';
 import { JwtAuthGuard } from './presentation/jwt-auth.guard';
 import { RefreshOriginGuard } from './presentation/origin.guard';
+import { RegisterIpThrottleGuard } from './presentation/register-ip-throttle.guard';
 
 /**
  * Composition root of the auth context: ports (domain) are bound to their
@@ -56,11 +58,13 @@ import { RefreshOriginGuard } from './presentation/origin.guard';
       inject: [AUTH_CONFIG],
     },
     LoginUseCase,
+    RegisterUseCase,
     RefreshUseCase,
     LogoutUseCase,
     MeUseCase,
     AdminSeedService,
     RefreshOriginGuard,
+    RegisterIpThrottleGuard,
     JwtAuthGuard,
   ],
   // JwtAuthGuard is exported for Step 4: content write-endpoints reuse it.

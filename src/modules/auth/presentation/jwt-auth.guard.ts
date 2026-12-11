@@ -13,6 +13,8 @@ export interface AuthRequest extends Request {
 
 export const AUTH_REQUIRED = {
   statusCode: 401,
+  error: 'Unauthorized',
+  tag: 'auth.required',
   message: 'Authentication required',
 } as const;
 
@@ -30,12 +32,19 @@ export class JwtAuthGuard implements CanActivate {
     if (!match) {
       throw new UnauthorizedException(AUTH_REQUIRED);
     }
+    let claims: AccessTokenClaims;
     try {
-      req.user = this.issuer.verify(match[1]);
-      return true;
+      claims = this.issuer.verify(match[1]);
     } catch {
-      // Expired / tampered / wrong-typ token — generic 401, no details.
+      // Expired / tampered token — generic 401, no details.
       throw new UnauthorizedException(AUTH_REQUIRED);
     }
+    if (claims.typ !== 'access') {
+      // Any other JWT signed with the same secret (different `typ`) is not a
+      // valid access token — same generic 401, no details.
+      throw new UnauthorizedException(AUTH_REQUIRED);
+    }
+    req.user = claims;
+    return true;
   }
 }

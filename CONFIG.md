@@ -3,6 +3,7 @@
 ## Environment
 
 - `DATABASE_URL` — PostgreSQL connection
+- `E2E_DATABASE_URL` — test-only e2e override; the guard accepts a `_test` database (any port, e.g. CI on 5432) or `db-test` on 5433
 - `JWT_SECRET` — signing secret, minimum 32 bytes
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` — seed user
 - `FRONTEND_ORIGIN` — CORS allowlist origin
@@ -29,3 +30,23 @@
 - authenticated admin routes only
 - magic bytes and UUID filenames for uploads
 - secure cookies and same-origin frontend pairing
+
+## Public API and caching
+
+- Anonymous read routes: `GET /public/{about,contact,projects,skills,jobs,technologies,site-settings}`
+  and `GET /media/:key`. Every other route (admin GETs, `POST/PUT/PATCH/DELETE`,
+  and `/assets/*`) stays behind the default-deny `AdminAccessGuard`.
+- `/public/*` singletons answer `204` when not configured; collections answer
+  `200 []`. Success responses set `Cache-Control: public, max-age=0, must-revalidate`
+  and `Last-Modified` from the content timestamp (omitted for empty collections).
+- Media is served `public, max-age=31536000, immutable` with a strong `ETag`
+  (and `304` on `If-None-Match`). Uploaded keys are content-addressed and must be
+  treated as immutable. `GET /media/:key` is public; `POST`/`DELETE /media/:key`
+  remain admin-only.
+- Helmet sets `Cross-Origin-Resource-Policy: cross-origin` so the frontend origin
+  can embed media/assets.
+- Compression happens in the app (`compression()` in `create-app.ts`). The
+  reverse proxy must not re-compress responses — the app is the single
+  compression level.
+- `/assets/*` is served only to authenticated admins; it is not a public mirror
+  of the content API.

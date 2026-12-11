@@ -69,7 +69,9 @@ describe('PUT /about optimistic concurrency (plan WU-3/D8)', () => {
     expect(stale.body.conflicts.key).toBe('concurrent-modification');
     expect(stale.body.conflicts.currentUpdatedAt).toBe(updatedAt);
 
-    const current = await request(ctx.app.getHttpServer()).get('/about');
+    const current = await request(ctx.app.getHttpServer())
+      .get('/about')
+      .set('authorization', `Bearer ${token}`);
     expect(current.body.fullName).toBe('CAS User');
   });
 

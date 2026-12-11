@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import helmet from 'helmet';
+import compression from 'compression';
 import { pinoHttp } from 'pino-http';
 
 import { AppModule } from './app.module';
@@ -21,7 +22,10 @@ export async function createApp(env: Env): Promise<INestApplication> {
     logger: new PinoLoggerAdapter(logger),
   });
 
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  // Compression is applied here and nowhere else. The reverse proxy must not
+  // compress again (double compression breaks Content-Length and wastes CPU).
+  app.use(compression());
   // CORS allowlist: exactly the frontend origin from env, cookies allowed
   // (SPEC C11); any other origin simply never receives the ACAO header.
   app.enableCors({

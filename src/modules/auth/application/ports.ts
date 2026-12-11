@@ -11,6 +11,10 @@ export interface UserAccountsProvider {
     rawEmail: string,
   ): Promise<{ userId: string; passwordHash: string; role: TokenRole } | null>;
   findProfileById(id: string): Promise<{ id: string; email: string; role: TokenRole } | null>;
+  createRegisteredUser(
+    email: string,
+    passwordHash: string,
+  ): Promise<{ userId: string; role: TokenRole }>;
 }
 
 /** Seed-only slice of the users facade (SPEC C12). */
@@ -29,6 +33,12 @@ export interface TokenPair {
 }
 
 export interface LoginCommand {
+  email: string;
+  password: string;
+  deviceId?: string;
+}
+
+export interface RegisterCommand {
   email: string;
   password: string;
   deviceId?: string;

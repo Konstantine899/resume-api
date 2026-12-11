@@ -8,7 +8,12 @@ export class RolesGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthRequest>();
     const role = req.user?.role;
     if (role !== 'admin') {
-      throw new ForbiddenException({ statusCode: 403, message: 'Forbidden' });
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        tag: 'auth.forbidden',
+        message: 'Forbidden',
+      });
     }
     return true;
   }

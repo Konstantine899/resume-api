@@ -74,6 +74,8 @@ describe('POST /auth/login (SPEC C1/C2/C9)', () => {
     expect(wrongPassword.status).toBe(401);
     expect(unknown.body).toEqual(wrongPassword.body);
     expect(unknown.body.status).toBe(401);
+    expect(unknown.body.title).toBe('Unauthorized');
+    expect(unknown.body.type).toBe('urn:resume-api:auth.invalid-credentials');
     expect(unknown.body.detail).toBe('Invalid credentials');
     // No hint about the account's existence anywhere in the payload.
     expect(JSON.stringify(unknown.body)).not.toMatch(/exist|not found|user/i);
@@ -94,15 +96,7 @@ describe('POST /auth/login (SPEC C1/C2/C9)', () => {
   });
 });
 
-describe('no public registration (SPEC C12)', () => {
-  it('POST /auth/register does not exist', async () => {
-    const response = await request(ctx.app.getHttpServer())
-      .post('/auth/register')
-      .send({ email: 'new@test.local', password: 'whatever-123' });
-
-    expect(response.status).toBe(404);
-  });
-});
+// Public registration moved to auth-register.e2e-test.ts (SPEC C12).
 
 describe('GET /auth/me + JwtAuthGuard (SPEC C16)', () => {
   it('401 without Authorization, 401 with garbage, 200 with a valid access token', async () => {

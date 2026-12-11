@@ -55,6 +55,7 @@ import {
   TechnologyController,
 } from './presentation/content.controller';
 import { ContentImportController } from './presentation/import.controller';
+import { PublicContentController } from './presentation/public-content.controller';
 import { SiteSettingsController } from './presentation/site-settings.controller';
 
 @Module({
@@ -68,6 +69,7 @@ import { SiteSettingsController } from './presentation/site-settings.controller'
     TechnologyController,
     ContentImportController,
     SiteSettingsController,
+    PublicContentController,
   ],
   providers: [
     { provide: ABOUT_REPOSITORY, useClass: PrismaAboutRepository },
@@ -109,6 +111,6 @@ import { SiteSettingsController } from './presentation/site-settings.controller'
     PrismaTechnologyRepository,
     PrismaSiteSettingsRepository,
   ],
-  exports: [DryRunContentImporter],
+  exports: [DryRunContentImporter, RolesGuard],
 })
 export class ContentModule {}

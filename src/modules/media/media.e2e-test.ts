@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { Env } from '../../config/env';
 import {
+  assertE2EDatabase,
   bootApp,
   createE2EUser,
   deleteE2EUser,
@@ -51,6 +52,7 @@ async function upload(
 }
 
 beforeAll(async () => {
+  assertE2EDatabase();
   ctx = await bootApp(env);
   await createE2EUser(ctx.prisma, EMAIL, PASSWORD);
   const login = await request(server())
@@ -60,10 +62,17 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await ctx.prisma.aboutContent.deleteMany({ where: { fullName: ABOUT_NAME } });
-  await deleteE2EUser(ctx.prisma, EMAIL);
-  await ctx.app.close();
-  rmSync(uploadsDir, { recursive: true, force: true });
+  if (!ctx) {
+    rmSync(uploadsDir, { recursive: true, force: true });
+    return;
+  }
+  try {
+    await ctx.prisma.aboutContent.deleteMany({ where: { fullName: ABOUT_NAME } });
+    await deleteE2EUser(ctx.prisma, EMAIL);
+  } finally {
+    await ctx.app.close();
+    rmSync(uploadsDir, { recursive: true, force: true });
+  }
 });
 
 describe('POST /media (plan WU-2)', () => {
@@ -118,7 +127,9 @@ describe('GET /media/:key (plan D7)', () => {
     const created = await upload();
     const key = created.body.key as string;
 
-    const image = await request(server()).get(`/media/${key}`);
+    const image = await request(server())
+      .get(`/media/${key}`)
+      .set('authorization', `Bearer ${token}`);
     expect(image.status).toBe(200);
     expect(image.headers['content-type']).toContain('image/webp');
     expect(image.headers['cache-control']).toBe('public, max-age=31536000, immutable');
@@ -127,17 +138,36 @@ describe('GET /media/:key (plan D7)', () => {
 
     const cached = await request(server())
       .get(`/media/${key}`)
+      .set('authorization', `Bearer ${token}`)
       .set('if-none-match', image.headers.etag);
     expect(cached.status).toBe(304);
+    expect(cached.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(cached.headers.etag).toBe(image.headers.etag);
+    expect(cached.headers['x-content-type-options']).toBe('nosniff');
 
-    const variant = await request(server()).get(`/media/${key.replace(/\.webp$/, '-320.webp')}`);
+    const variant = await request(server())
+      .get(`/media/${key.replace(/\.webp$/, '-320.webp')}`)
+      .set('authorization', `Bearer ${token}`);
     expect(variant.status).toBe(200);
 
     expect(
-      (await request(server()).get(`/media/${key.replace(/\.webp$/, '-9999.webp')}`)).status,
+      (
+        await request(server())
+          .get(`/media/${key.replace(/\.webp$/, '-9999.webp')}`)
+          .set('authorization', `Bearer ${token}`)
+      ).status,
     ).toBe(404);
-    expect((await request(server()).get('/media/..%2F..%2Fpackage.json')).status).toBe(404);
-    expect((await request(server()).get('/media/not-a-key.webp')).status).toBe(404);
+    expect(
+      (
+        await request(server())
+          .get('/media/..%2F..%2Fpackage.json')
+          .set('authorization', `Bearer ${token}`)
+      ).status,
+    ).toBe(404);
+    expect(
+      (await request(server()).get('/media/not-a-key.webp').set('authorization', `Bearer ${token}`))
+        .status,
+    ).toBe(404);
   });
 
   it('serves SVG with a sandbox CSP', async () => {
@@ -147,14 +177,52 @@ describe('GET /media/:key (plan D7)', () => {
       .set('authorization', `Bearer ${token}`)
       .attach('file', svg, { filename: 'icon.svg', contentType: 'image/svg+xml' });
 
-    const served = await request(server()).get(`/media/${created.body.key as string}`);
+    const served = await request(server())
+      .get(`/media/${created.body.key as string}`)
+      .set('authorization', `Bearer ${token}`);
     expect(served.status).toBe(200);
     expect(served.headers['content-type']).toContain('image/svg+xml');
     expect(served.headers['content-security-policy']).toBe("default-src 'none'; sandbox");
   });
+
+  it('serves media anonymously with public cache + CORP, and honours ETag', async () => {
+    const created = await upload();
+    const key = created.body.key as string;
+
+    const anonymous = await request(server()).get(`/media/${key}`);
+    expect(anonymous.status).toBe(200);
+    expect(anonymous.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+    expect(anonymous.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    expect(anonymous.headers.etag).toBeTruthy();
+
+    const cached = await request(server())
+      .get(`/media/${key}`)
+      .set('if-none-match', anonymous.headers.etag);
+    expect(cached.status).toBe(304);
+    expect(cached.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+
+    // Clean up the anonymous fixture with an admin token.
+    await request(server()).delete(`/media/${key}`).set('authorization', `Bearer ${token}`);
+  });
 });
 
 describe('DELETE /media/:key and legacy /images shim', () => {
+  it('rejects an anonymous DELETE with 401', async () => {
+    const created = await upload();
+    const key = created.body.key as string;
+
+    const anonymous = await request(server()).delete(`/media/${key}`);
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.body.type).toBe('urn:resume-api:auth.required');
+
+    // The image survived the rejected delete; clean it up as admin.
+    const survived = await request(server())
+      .get(`/media/${key}`)
+      .set('authorization', `Bearer ${token}`);
+    expect(survived.status).toBe(200);
+    await request(server()).delete(`/media/${key}`).set('authorization', `Bearer ${token}`);
+  });
+
   it('deletes an unreferenced base key with its variants', async () => {
     const created = await upload();
     const key = created.body.key as string;
@@ -164,8 +232,13 @@ describe('DELETE /media/:key and legacy /images shim', () => {
       (await request(server()).delete(`/media/${key}`).set('authorization', `Bearer ${token}`))
         .status,
     ).toBe(204);
-    expect((await request(server()).get(`/media/${key}`)).status).toBe(404);
-    expect((await request(server()).get(`/media/${variantKey}`)).status).toBe(404);
+    expect(
+      (await request(server()).get(`/media/${key}`).set('authorization', `Bearer ${token}`)).status,
+    ).toBe(404);
+    expect(
+      (await request(server()).get(`/media/${variantKey}`).set('authorization', `Bearer ${token}`))
+        .status,
+    ).toBe(404);
   });
 
   it('refuses to delete a key still referenced by a document', async () => {
@@ -180,7 +253,9 @@ describe('DELETE /media/:key and legacy /images shim', () => {
       .delete(`/media/${key}`)
       .set('authorization', `Bearer ${token}`);
     expect(blocked.status).toBe(409);
-    expect((await request(server()).get(`/media/${key}`)).status).toBe(200);
+    expect(
+      (await request(server()).get(`/media/${key}`).set('authorization', `Bearer ${token}`)).status,
+    ).toBe(200);
 
     await ctx.prisma.aboutContent.deleteMany({ where: { id: aboutId } });
     expect(
