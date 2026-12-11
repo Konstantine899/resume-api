@@ -3,6 +3,7 @@
 ## Environment
 
 - `DATABASE_URL` — PostgreSQL connection
+- `E2E_DATABASE_URL` — test-only e2e override; the guard accepts a `_test` database (any port, e.g. CI on 5432) or `db-test` on 5433
 - `JWT_SECRET` — signing secret, minimum 32 bytes
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` — seed user
 - `FRONTEND_ORIGIN` — CORS allowlist origin
