@@ -28,7 +28,9 @@ import {
   type TokenPairResponse,
 } from './auth-http';
 import { clearRefreshCookieOptions, readCookie, refreshCookieOptions } from './cookie';
+import { Authenticated } from './authenticated.decorator';
 import { AUTH_REQUIRED, JwtAuthGuard, type AuthRequest } from './jwt-auth.guard';
+import { Public } from './public.decorator';
 import { RefreshOriginGuard } from './origin.guard';
 import { RegisterIpThrottleGuard } from './register-ip-throttle.guard';
 import { loginSchema, registerSchema } from './schemas';
@@ -56,6 +58,7 @@ export class AuthController {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
+  @Public()
   @Post('register')
   @UseGuards(RegisterIpThrottleGuard)
   @HttpCode(HttpStatus.OK)
@@ -88,6 +91,7 @@ export class AuthController {
     }
   }
 
+  @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Throttle(AUTH_THROTTLE)
@@ -118,6 +122,7 @@ export class AuthController {
     }
   }
 
+  @Public()
   @Post('refresh')
   @UseGuards(RefreshOriginGuard)
   @HttpCode(HttpStatus.OK)
@@ -144,6 +149,7 @@ export class AuthController {
     }
   }
 
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Throttle(AUTH_THROTTLE)
@@ -155,6 +161,7 @@ export class AuthController {
     res.clearCookie(REFRESH_COOKIE_NAME, clearRefreshCookieOptions(this.config.cookiePath));
   }
 
+  @Authenticated()
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Current profile from a valid access token' })

@@ -39,12 +39,42 @@ export const aboutUpsertSchema = z
   .strict();
 
 // ---- Contact ----
+/**
+ * Allows only absolute, scheme-qualified links: `http:`, `https:`, `mailto:`
+ * and `tel:` (case-insensitive). Rejects `javascript:`/`data:`/`ftp:` and
+ * relative or protocol-relative values (`/x`, `//evil.example`), which would
+ * otherwise be resolved against the site origin by the browser.
+ */
+const ALLOWED_HREF_SCHEME = /^(?:https?|mailto|tel):/i;
+
+export function isSafeHref(value: string): boolean {
+  return ALLOWED_HREF_SCHEME.test(value);
+}
+
 const socialLinkSchema = z
   .object({
     name: nonEmpty_trimmed(1, 48),
-    href: z.string().trim().min(1).max(2048),
+    href: z
+      .string()
+      .trim()
+      .min(1)
+      .max(2048)
+      .refine(isSafeHref, 'href must be an http(s), mailto or tel URL'),
   })
   .strict();
+
+/**
+ * A URL stored through the admin API and later rendered as a link. It uses the
+ * same scheme gate as `socialLinks[].href`: only absolute http(s), mailto and
+ * tel URLs are allowed; relative and protocol-relative values are rejected.
+ */
+const safeUrlSchema = (field: string) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(2048)
+    .refine(isSafeHref, `${field} must be an http(s), mailto or tel URL`);
 
 export const contactUpsertSchema = z
   .object({
@@ -61,7 +91,7 @@ export const projectCreateSchema = z
     title: nonEmpty_trimmed(2, 100),
     description: z.object({ en: z.string().trim().max(600), ru: z.string().trim().max(600) }),
     techIcons: z.array(z.string().trim().min(1).max(40)).max(20),
-    link: z.string().trim().min(1).max(2048).nullable().optional(),
+    link: safeUrlSchema('link').nullable().optional(),
     image: z.string().trim().min(1).max(260),
     category: z.string().trim().max(48).optional(),
     status: z.string().trim().max(48).optional(),
@@ -79,7 +109,7 @@ export const projectUpdateSchema = z
       .object({ en: z.string().trim().max(600), ru: z.string().trim().max(600) })
       .optional(),
     techIcons: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
-    link: z.string().trim().min(1).max(2048).nullable().optional(),
+    link: safeUrlSchema('link').nullable().optional(),
     image: z.string().trim().min(1).max(260).optional(),
     category: z.string().trim().max(48).optional(),
     status: z.string().trim().max(48).optional(),
@@ -123,7 +153,7 @@ export const skillCategoryUpsertSchema = z
 export const technologyUpsertSchema = z
   .object({
     key: nonEmpty_trimmed(1, 48).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'technology key slug'),
-    url: z.string().trim().min(1).max(2048),
+    url: safeUrlSchema('url'),
     invertInDark: z.boolean().optional(),
   })
   .strict();
@@ -148,7 +178,7 @@ export const jobCreateSchema = z
     current: z.boolean().default(false),
     employmentType: nonEmpty_trimmed(1, 48),
     level: nonEmpty_trimmed(1, 48),
-    companyUrl: z.string().trim().min(1).max(2048).optional(),
+    companyUrl: safeUrlSchema('companyUrl').optional(),
     featured: z.boolean().default(false),
   })
   .strict();
@@ -173,7 +203,7 @@ export const jobUpdateSchema = z
     current: z.boolean().optional(),
     employmentType: nonEmpty_trimmed(1, 48).optional(),
     level: nonEmpty_trimmed(1, 48).optional(),
-    companyUrl: z.string().trim().min(1).max(2048).optional().nullable(),
+    companyUrl: safeUrlSchema('companyUrl').optional().nullable(),
     featured: z.boolean().optional(),
   })
   .strict();

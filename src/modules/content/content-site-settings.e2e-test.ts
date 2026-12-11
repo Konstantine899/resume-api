@@ -31,9 +31,11 @@ afterAll(async () => {
   await ctx.app.close();
 });
 
-describe('GET /site/settings (public)', () => {
-  it('answers 200 with { resumeUrl }', async () => {
-    const response = await request(ctx.app.getHttpServer()).get('/site/settings');
+describe('GET /site/settings (admin-only)', () => {
+  it('answers 200 with { resumeUrl } for an admin', async () => {
+    const response = await request(ctx.app.getHttpServer())
+      .get('/site/settings')
+      .set('authorization', `Bearer ${token}`);
     expect(response.status).toBe(200);
     expect(response.body).toHaveProperty('resumeUrl');
   });
@@ -47,7 +49,9 @@ describe('GET /site/settings (public)', () => {
     expect(updated.status).toBe(200);
     expect(updated.body.resumeUrl).toBe('https://example.com/resume.pdf');
 
-    const fetched = await request(ctx.app.getHttpServer()).get('/site/settings');
+    const fetched = await request(ctx.app.getHttpServer())
+      .get('/site/settings')
+      .set('authorization', `Bearer ${token}`);
     expect(fetched.body.resumeUrl).toBe('https://example.com/resume.pdf');
   });
 

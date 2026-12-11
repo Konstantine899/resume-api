@@ -57,7 +57,9 @@ describe('PUT/GET /about stack field (epic about-admin-sections, WU-1)', () => {
     expect(put.status).toBe(200);
     expect(put.body.stack).toEqual(['react', 'nodejs', 'typescript']);
 
-    const got = await request(ctx.app.getHttpServer()).get('/about');
+    const got = await request(ctx.app.getHttpServer())
+      .get('/about')
+      .set('authorization', `Bearer ${token}`);
     expect(got.status).toBe(200);
     expect(got.body.stack).toEqual(['react', 'nodejs', 'typescript']);
   });
@@ -76,12 +78,16 @@ describe('PUT/GET /about stack field (epic about-admin-sections, WU-1)', () => {
     expect(put.status).toBe(200);
     expect(put.body.stack).toEqual([]);
 
-    const got = await request(ctx.app.getHttpServer()).get('/about');
+    const got = await request(ctx.app.getHttpServer())
+      .get('/about')
+      .set('authorization', `Bearer ${token}`);
     expect(got.body.stack).toEqual([]);
   });
 
   it('rejects a non-slug stack key with 400 RFC 7807 and does not change state', async () => {
-    const before = await request(ctx.app.getHttpServer()).get('/about');
+    const before = await request(ctx.app.getHttpServer())
+      .get('/about')
+      .set('authorization', `Bearer ${token}`);
     const previousStack = before.body.stack as unknown;
 
     const put = await request(ctx.app.getHttpServer())
@@ -98,7 +104,9 @@ describe('PUT/GET /about stack field (epic about-admin-sections, WU-1)', () => {
     expect(put.status).toBe(400);
     expect(put.body.status).toBe(400);
 
-    const after = await request(ctx.app.getHttpServer()).get('/about');
+    const after = await request(ctx.app.getHttpServer())
+      .get('/about')
+      .set('authorization', `Bearer ${token}`);
     expect((after.body.stack as unknown) ?? undefined).toEqual(previousStack ?? undefined);
   });
 
@@ -131,7 +139,9 @@ describe('PUT/GET /about stack field (epic about-admin-sections, WU-1)', () => {
         ctaLabel: null,
       });
 
-    const got = await request(ctx.app.getHttpServer()).get('/about');
+    const got = await request(ctx.app.getHttpServer())
+      .get('/about')
+      .set('authorization', `Bearer ${token}`);
     expect(got.status).toBe(200);
     expect(got.body.stack).toBeUndefined();
   });

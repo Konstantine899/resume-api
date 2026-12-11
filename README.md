@@ -22,6 +22,37 @@ npm start                   # http://localhost:3000
 | `GET /docs`         | Swagger UI — only when `SWAGGER_ENABLED=true` **and** `NODE_ENV != production`.     |
 | `GET /openapi.json` | OpenAPI document — same gating as `/docs`.                                          |
 
+### Public API (unauthenticated)
+
+The portfolio frontend reads content from these anonymous routes. Each is
+marked `@Public()` individually; the default-deny `AdminAccessGuard` keeps every
+other route (including admin GETs and `/assets/*`) authenticated.
+
+| Route                       | Meaning                                                           |
+| --------------------------- | ----------------------------------------------------------------- |
+| `GET /public/about`         | About document; `204` (empty) when not configured.                |
+| `GET /public/contact`       | Contact document; `204` (empty) when not configured.              |
+| `GET /public/projects`      | Project list; `200 []` when empty.                                |
+| `GET /public/skills`        | Skill categories; `200 []` when empty.                            |
+| `GET /public/jobs`          | Job list; `200 []` when empty.                                    |
+| `GET /public/technologies`  | Technology list; `200 []` when empty.                             |
+| `GET /public/site-settings` | Site settings; `204` (empty) when not configured.                 |
+| `GET /media/:key`           | Image/variant bytes; `404` when absent, `304` on `If-None-Match`. |
+
+`/public/*` responses carry `Cache-Control: public, max-age=0, must-revalidate`
+and a `Last-Modified` header derived from the content timestamp (omitted for
+empty collections). Media responses are `public, max-age=31536000, immutable`
+with a strong `ETag`; treat uploaded media as immutable (content-addressed
+keys). Mutating methods (`POST`/`PUT`/`PATCH`/`DELETE`) are never public.
+
+### Transport
+
+- Helmet sets `Cross-Origin-Resource-Policy: cross-origin`, so the frontend on a
+  different origin can load media and assets.
+- The API compresses responses itself (`compression()` in `create-app.ts`). The
+  reverse proxy must **not** compress again — this app is the only compression
+  level.
+
 ## Configuration
 
 All configuration is validated with zod at startup (`src/config/env.ts`); an invalid

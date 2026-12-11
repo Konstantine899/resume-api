@@ -25,6 +25,8 @@ beforeAll(async () => {
   ctx = await bootApp(env);
   // The same application context `npm run seed:admin` builds, minus main().
   seedApp = await NestFactory.createApplicationContext(SeedModule, {
+    // abortOnError: false reports an unresolvable module graph as a failed suite instead of process.abort() (SIGABRT).
+    abortOnError: false,
     logger: ['error', 'warn'],
   });
   seeder = seedApp.get(AdminSeedService);

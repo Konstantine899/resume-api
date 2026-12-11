@@ -65,12 +65,12 @@ pair: TODO.md
 
 ### GET `/media/:key`
 
-- Public.
+- Admin (JWT + RolesGuard); no anonymous access.
 - Allowlist: `<uuid>.{png,webp,avif,svg}` и `<uuid>-{320,640,960}.webp`;
   `jpg|jpeg|gif` читаются только как legacy (D10) и новых ключей не создают.
 - MIME — из фактического содержимого, не из расширения.
-- Заголовки: `Cache-Control: public, max-age=31536000, immutable`, `ETag`,
-  `X-Content-Type-Options: nosniff`.
+- Заголовки: `Cache-Control: private, max-age=31536000, immutable`, `ETag`,
+  `X-Content-Type-Options: nosniff`. Те же заголовки повторяются в `304`.
 - SVG: повторная валидация `SafeSvg` + `Content-Security-Policy: default-src 'none'; sandbox`.
 - 404 для отсутствующего файла и для ширин вне набора.
 

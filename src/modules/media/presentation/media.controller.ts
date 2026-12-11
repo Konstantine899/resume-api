@@ -19,6 +19,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../../auth/presentation/jwt-auth.guard';
+import { Public } from '../../auth/presentation/public.decorator';
 import { RolesGuard } from '../../content/presentation/roles.guard';
 import { MediaService } from '../application/media.service';
 import type { MediaKind } from '../domain/ports';
@@ -49,6 +50,7 @@ export class MediaController {
     return this.media.upload(readUploadedFile(req), parseKind(kind));
   }
 
+  @Public()
   @Get(':key')
   @ApiOperation({ summary: 'Serve a base image or one of its variants' })
   async serve(@Param('key') key: string, @Req() req: Request, @Res() res: Response): Promise<void> {

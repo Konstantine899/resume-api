@@ -6,6 +6,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
+import { Public } from '../modules/auth/presentation/public.decorator';
 import { HealthService, type LivenessReport, type ReadinessReport } from './health.service';
 
 @ApiTags('health')
@@ -15,6 +16,7 @@ export class HealthController {
   // not emit `design:paramtypes`, so constructor-inferred DI would not resolve.
   constructor(@Inject(HealthService) private readonly healthService: HealthService) {}
 
+  @Public()
   @Get('live')
   @ApiOperation({ summary: 'Liveness probe: the process is up' })
   @ApiOkResponse({ description: 'Always 200 while the process runs' })
@@ -22,6 +24,7 @@ export class HealthController {
     return this.healthService.liveness();
   }
 
+  @Public()
   @Get('ready')
   @ApiOperation({ summary: 'Readiness probe: dependencies are reachable' })
   @ApiOkResponse({ description: 'Database answered a `SELECT 1` ping' })

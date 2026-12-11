@@ -8,8 +8,10 @@ import {
 } from '@nestjs/throttler';
 import type { ThrottlerModuleOptions, ThrottlerStorage } from '@nestjs/throttler';
 
+import { GLOBAL_THROTTLER_OPTIONS } from './config/throttler';
 import { HealthModule } from './health/health.module';
 import { Rfc7807ExceptionFilter } from './rfc7807-exception.filter';
+import { AdminAccessGuard } from './modules/auth/presentation/admin-access.guard';
 import { AuthModule } from './modules/auth/auth.module';
 import { ContentModule } from './modules/content/content.module';
 import { AssetsModule } from './modules/assets/assets.module';
@@ -18,9 +20,7 @@ import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot({
-      throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
-    }),
+    ThrottlerModule.forRoot(GLOBAL_THROTTLER_OPTIONS),
     PrismaModule,
     AuthModule,
     AssetsModule,
@@ -39,6 +39,9 @@ import { PrismaModule } from './prisma/prisma.module';
       ) => new ThrottlerGuard(options, storage, reflector),
       inject: [getOptionsToken(), getStorageToken(), Reflector],
     },
+    // Default-deny access guard: runs after throttling, so public routes are
+    // still rate-limited before any authentication work happens.
+    { provide: APP_GUARD, useClass: AdminAccessGuard },
   ],
 })
 export class AppModule {}

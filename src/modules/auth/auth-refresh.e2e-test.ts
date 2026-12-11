@@ -122,6 +122,8 @@ describe('reuse detection (SPEC C5 / invariant I4)', () => {
 
     expect(response.status).toBe(401);
     expect(response.body.status).toBe(401);
+    expect(response.body.title).toBe('Unauthorized');
+    expect(response.body.type).toBe('urn:resume-api:auth.invalid-session');
     expect(response.body.detail).toBe('Invalid session');
   });
 });

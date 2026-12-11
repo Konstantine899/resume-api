@@ -74,6 +74,8 @@ describe('POST /auth/login (SPEC C1/C2/C9)', () => {
     expect(wrongPassword.status).toBe(401);
     expect(unknown.body).toEqual(wrongPassword.body);
     expect(unknown.body.status).toBe(401);
+    expect(unknown.body.title).toBe('Unauthorized');
+    expect(unknown.body.type).toBe('urn:resume-api:auth.invalid-credentials');
     expect(unknown.body.detail).toBe('Invalid credentials');
     // No hint about the account's existence anywhere in the payload.
     expect(JSON.stringify(unknown.body)).not.toMatch(/exist|not found|user/i);
