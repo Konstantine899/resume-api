@@ -1,6 +1,6 @@
 # resume-backend — agent notes
 
-NestJS 12 + Prisma 7 + PostgreSQL 17 API. Tests: Vitest (unit + e2e). Node version is pinned by `.node-version` (24.13.1) — do not assume the frontend's Node 26.
+NestJS 12 + Prisma 7 + PostgreSQL 17 API. Tests: Vitest (unit + e2e). Node version is pinned by `.node-version` (26.13.0); `package.json` engines requires >=26.13.0 <27.
 
 ## Commands
 
