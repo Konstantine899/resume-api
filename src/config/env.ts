@@ -56,8 +56,17 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('false')
       .transform((value) => value === 'true'),
-    // Admin seed (`npm run seed:admin`): the ONLY way to create a user —
-    // the API deliberately has no public registration endpoint (step 3).
+    // Public registration switch for POST /auth/register. Off by default: the
+    // disabled route answers a route-miss-shaped 404 — same status and
+    // `Cannot <METHOD> <path>` message, but `application/problem+json` instead
+    // of the `finalhandler` HTML page (see CONFIG.md).
+    ALLOW_REGISTRATION: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
+    // Admin seed (`npm run seed:admin`): the only way to create an *admin*
+    // account. Public registration itself is governed by ALLOW_REGISTRATION
+    // (off by default → POST /auth/register answers 404).
     ADMIN_EMAIL: z.email(),
     ADMIN_PASSWORD: z.string().min(12, 'ADMIN_PASSWORD must be at least 12 characters'),
     // CORS allowlist: exactly the frontend origin, with credentials.
@@ -103,6 +112,7 @@ export function parseEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const normalized: NodeJS.ProcessEnv = {
     ...source,
     SWAGGER_ENABLED: normalizeBooleanFlag(source.SWAGGER_ENABLED),
+    ALLOW_REGISTRATION: normalizeBooleanFlag(source.ALLOW_REGISTRATION),
   };
 
   const result = envSchema.safeParse(normalized);

@@ -8,6 +8,7 @@
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` — seed user
 - `FRONTEND_ORIGIN` — CORS allowlist origin
 - `SWAGGER_ENABLED` — local docs only, off in production
+- `ALLOW_REGISTRATION` — public `POST /auth/register`, default `false` (disabled ⇒ 404)
 - `PORT` — listen port
 - `NODE_ENV` — development or production
 
@@ -26,6 +27,12 @@
 ## Security
 
 - RFC 7807 error body
+- registration is opt-in: `POST /auth/register` answers 404 unless `ALLOW_REGISTRATION=true`
+- accepted residuals of that gate: the global throttler still matches the
+  disabled route (so a client can observe 429 after the global limit), and the
+  404 body is `application/problem+json` rather than the `text/html` page an
+  Express route miss returns — status and `Cannot <METHOD> <path>` message match,
+  the bytes do not.
 - throttler per IP + login policy
 - authenticated admin routes only
 - magic bytes and UUID filenames for uploads

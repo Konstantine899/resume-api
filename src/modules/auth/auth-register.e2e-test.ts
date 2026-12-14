@@ -14,7 +14,7 @@ import {
 const PASSWORD = 'correct-horse-e2e';
 const EMAIL = `register-e2e-${Math.random().toString(36).slice(2, 10)}@e2e.test`;
 
-const env: Env = prepareE2EEnv();
+const env: Env = prepareE2EEnv({ ALLOW_REGISTRATION: 'true' });
 let ctx: E2EContext;
 /** Tokens flow between the sequential assertions below. */
 const state = { accessToken: '', refreshCookie: '' };

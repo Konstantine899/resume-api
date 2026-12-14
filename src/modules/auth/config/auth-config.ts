@@ -10,4 +10,10 @@ export interface AuthConfig {
   cookiePath: string;
   /** JWT_SECRET — in-memory only, never persisted or logged. */
   jwtSecret: string;
+  /**
+   * ALLOW_REGISTRATION — not a secret. When `false`, POST /auth/register
+   * answers a route-miss-shaped 404; status and message match, content type
+   * differs (see CONFIG.md).
+   */
+  registrationEnabled: boolean;
 }

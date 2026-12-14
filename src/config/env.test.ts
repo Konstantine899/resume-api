@@ -24,6 +24,7 @@ describe('parseEnv', () => {
       DATABASE_URL: VALID_SOURCE.DATABASE_URL,
       JWT_SECRET: 'a'.repeat(48),
       SWAGGER_ENABLED: false,
+      ALLOW_REGISTRATION: false,
       ADMIN_EMAIL: 'admin@example.test',
       ADMIN_PASSWORD: 'correct-horse-battery',
       FRONTEND_ORIGIN: 'http://localhost:5173',
@@ -79,7 +80,36 @@ describe('parseEnv', () => {
     );
   });
 
-  it('defaults PORT, NODE_ENV, SWAGGER_ENABLED, FRONTEND_ORIGIN, COOKIE_PATH and UPLOADS_DIR', () => {
+  it('normalizes ALLOW_REGISTRATION true spellings', () => {
+    for (const value of ['1', 'true', 'yes', 'on', 'TRUE', ' On ']) {
+      expect(parseEnv({ ...VALID_SOURCE, ALLOW_REGISTRATION: value }).ALLOW_REGISTRATION).toBe(
+        true,
+      );
+    }
+  });
+
+  it('normalizes ALLOW_REGISTRATION false spellings', () => {
+    for (const value of ['0', 'false', 'no', 'off', 'FALSE']) {
+      expect(parseEnv({ ...VALID_SOURCE, ALLOW_REGISTRATION: value }).ALLOW_REGISTRATION).toBe(
+        false,
+      );
+    }
+  });
+
+  it('defaults ALLOW_REGISTRATION to false when missing or empty', () => {
+    const missing = { ...VALID_SOURCE };
+    delete missing.ALLOW_REGISTRATION;
+    expect(parseEnv(missing).ALLOW_REGISTRATION).toBe(false);
+    expect(parseEnv({ ...VALID_SOURCE, ALLOW_REGISTRATION: '' }).ALLOW_REGISTRATION).toBe(false);
+  });
+
+  it('rejects an unparsable ALLOW_REGISTRATION flag', () => {
+    expect(() => parseEnv({ ...VALID_SOURCE, ALLOW_REGISTRATION: 'maybe' })).toThrow(
+      /ALLOW_REGISTRATION/,
+    );
+  });
+
+  it('defaults PORT, NODE_ENV, SWAGGER_ENABLED, ALLOW_REGISTRATION, FRONTEND_ORIGIN, COOKIE_PATH and UPLOADS_DIR', () => {
     const env = parseEnv({
       DATABASE_URL: VALID_SOURCE.DATABASE_URL,
       JWT_SECRET: 'a'.repeat(48),
@@ -89,6 +119,7 @@ describe('parseEnv', () => {
     expect(env.PORT).toBe(3000);
     expect(env.NODE_ENV).toBe('development');
     expect(env.SWAGGER_ENABLED).toBe(false);
+    expect(env.ALLOW_REGISTRATION).toBe(false);
     expect(env.FRONTEND_ORIGIN).toBe('http://localhost:5173');
     expect(env.COOKIE_PATH).toBe('/auth');
     expect(env.UPLOADS_DIR).toBe('uploads');
