@@ -207,7 +207,7 @@ describe('GET /media/:key (plan D7)', () => {
   });
 });
 
-describe('DELETE /media/:key and legacy /images shim', () => {
+describe('DELETE /media/:key', () => {
   it('rejects an anonymous DELETE with 401', async () => {
     const created = await upload();
     const key = created.body.key as string;
