@@ -27,4 +27,9 @@ describe('PrismaMediaReferences.isReferenced', () => {
     const references = createReferences([{ name: 'React', iconSvg: BASE_KEY }]);
     await expect(references.isReferenced(OTHER_KEY)).resolves.toBe(false);
   });
+
+  it('treats a stored variant key as a reference to its base key', async () => {
+    const references = createReferences([{ name: 'React', iconSvg: `${UUID}-320.webp` }]);
+    await expect(references.isReferenced(`${UUID}.webp`)).resolves.toBe(true);
+  });
 });

@@ -66,6 +66,13 @@ export function baseMediaKey(uuid: string, extension: BaseExtension): string {
   return `${uuid}.${extension}`;
 }
 
+/** `<uuid>-320.webp` → `<uuid>.webp`; base keys unchanged; `null` for anything outside the key allowlist. */
+export function toBaseMediaKey(value: string): string | null {
+  const parsed = parseMediaKey(value);
+  if (parsed === null) return null;
+  return baseMediaKey(parsed.uuid, parsed.extension);
+}
+
 export function variantMediaKey(uuid: string, width: VariantWidth): string {
   return `${uuid}-${width}.webp`;
 }

@@ -6,6 +6,7 @@ import {
   isBaseMediaKey,
   isMediaKey,
   parseMediaKey,
+  toBaseMediaKey,
   variantMediaKey,
 } from './media-key';
 
@@ -64,5 +65,29 @@ describe('media keys (plan D1/D2)', () => {
     expect(isBaseMediaKey(`${UUID}-320.webp`)).toBe(false);
     expect(isBaseMediaKey('nope.svg')).toBe(false);
     expect(isBaseMediaKey('../evil.svg')).toBe(false);
+  });
+
+  describe('toBaseMediaKey', () => {
+    it('maps every variant width to the base key', () => {
+      for (const width of [320, 640, 960] as const) {
+        expect(toBaseMediaKey(`${UUID}-${width}.webp`)).toBe(`${UUID}.webp`);
+      }
+    });
+
+    it('leaves base keys unchanged', () => {
+      expect(toBaseMediaKey(`${UUID}.webp`)).toBe(`${UUID}.webp`);
+      expect(toBaseMediaKey(`${UUID}.svg`)).toBe(`${UUID}.svg`);
+      expect(toBaseMediaKey(`${UUID}.jpeg`)).toBe(`${UUID}.jpeg`);
+    });
+
+    it('returns null for values outside the key allowlist', () => {
+      expect(toBaseMediaKey('https://example.com/icon.svg')).toBeNull();
+      expect(toBaseMediaKey('<svg xmlns="http://www.w3.org/2000/svg"></svg>')).toBeNull();
+      expect(toBaseMediaKey('')).toBeNull();
+      expect(toBaseMediaKey(`${UUID}-9999.webp`)).toBeNull();
+      expect(toBaseMediaKey(`${UUID}-320.png`)).toBeNull();
+      expect(toBaseMediaKey(`../${UUID}.webp`)).toBeNull();
+      expect(toBaseMediaKey(`${UUID}/x.webp`)).toBeNull();
+    });
   });
 });
