@@ -27,11 +27,14 @@ const DEFAULT_E2E_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5433/
  * never redirect the suite to the dev database. Only the test process is
  * affected — no `.env` file or user config is edited.
  */
-export function prepareE2EEnv(): Env {
+export function prepareE2EEnv(overrides: NodeJS.ProcessEnv = {}): Env {
   process.env['DATABASE_URL'] = process.env['E2E_DATABASE_URL'] ?? DEFAULT_E2E_DATABASE_URL;
   if (!process.env['JWT_SECRET']) {
     process.env['JWT_SECRET'] = 'e2e-only-secret-not-for-production-0123456789';
   }
+  // Optional per-suite overrides (for example a feature flag) are merged
+  // before validation, so a developer `.env` cannot flip them unexpectedly.
+  Object.assign(process.env, overrides);
   return parseEnv(process.env);
 }
 

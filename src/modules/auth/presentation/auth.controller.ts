@@ -33,6 +33,7 @@ import { AUTH_REQUIRED, JwtAuthGuard, type AuthRequest } from './jwt-auth.guard'
 import { Public } from './public.decorator';
 import { RefreshOriginGuard } from './origin.guard';
 import { RegisterIpThrottleGuard } from './register-ip-throttle.guard';
+import { RegistrationGateGuard } from './registration-gate.guard';
 import { loginSchema, registerSchema } from './schemas';
 import { AUTH_RATE_LIMIT, AUTH_RATE_WINDOW_MS, ipAndLoginTracker } from './throttle';
 import { parseBody } from './validation';
@@ -60,7 +61,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
-  @UseGuards(RegisterIpThrottleGuard)
+  @UseGuards(RegistrationGateGuard, RegisterIpThrottleGuard)
   @HttpCode(HttpStatus.OK)
   @Throttle(AUTH_THROTTLE)
   @ApiOperation({ summary: 'Create a user account and issue an access token + refresh cookie' })
@@ -73,6 +74,8 @@ export class AuthController {
     description: 'Email already registered (urn:resume-api:email-already-registered)',
   })
   @ApiResponse({ status: 429, description: 'More than 5/minute per IP+email or 10/minute per IP' })
+  // No 404 is documented: with ALLOW_REGISTRATION=true this handler never answers
+  // 404, and with the flag off `setupSwagger` removes the operation entirely.
   async register(
     @Body() body: unknown,
     @Res({ passthrough: true }) res: Response,

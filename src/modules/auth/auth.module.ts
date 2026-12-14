@@ -27,6 +27,7 @@ import { AuthController } from './presentation/auth.controller';
 import { JwtAuthGuard } from './presentation/jwt-auth.guard';
 import { RefreshOriginGuard } from './presentation/origin.guard';
 import { RegisterIpThrottleGuard } from './presentation/register-ip-throttle.guard';
+import { RegistrationGateGuard } from './presentation/registration-gate.guard';
 
 /**
  * Composition root of the auth context: ports (domain) are bound to their
@@ -45,6 +46,7 @@ import { RegisterIpThrottleGuard } from './presentation/register-ip-throttle.gua
           frontendOrigin: env.FRONTEND_ORIGIN,
           cookiePath: env.COOKIE_PATH,
           jwtSecret: env.JWT_SECRET,
+          registrationEnabled: env.ALLOW_REGISTRATION,
         };
       },
     },
@@ -64,6 +66,7 @@ import { RegisterIpThrottleGuard } from './presentation/register-ip-throttle.gua
     MeUseCase,
     AdminSeedService,
     RefreshOriginGuard,
+    RegistrationGateGuard,
     RegisterIpThrottleGuard,
     JwtAuthGuard,
   ],

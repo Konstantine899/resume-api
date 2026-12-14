@@ -8,6 +8,7 @@
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` — seed user
 - `FRONTEND_ORIGIN` — CORS allowlist origin
 - `SWAGGER_ENABLED` — local docs only, off in production
+- `ALLOW_REGISTRATION` — public `POST /auth/register`, default `false` (disabled ⇒ 404)
 - `PORT` — listen port
 - `NODE_ENV` — development or production
 
@@ -26,6 +27,13 @@
 ## Security
 
 - RFC 7807 error body
+- registration is opt-in: `POST /auth/register` answers 404 unless `ALLOW_REGISTRATION=true`
+- accepted residuals of that gate: (1) the global throttler still matches the
+  disabled route, so a client can observe 429 after the global limit; (2) the
+  404 message drops the query string (deliberate — client-supplied query data
+  is never reflected back), whereas Nest's own route-miss echoes `originalUrl`.
+  The 404 itself is a route-miss-shaped `application/problem+json` body
+  (`Cannot <METHOD> <path>`).
 - throttler per IP + login policy
 - authenticated admin routes only
 - magic bytes and UUID filenames for uploads

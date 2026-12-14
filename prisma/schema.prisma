@@ -12,7 +12,7 @@ generator client {
   output   = "../src/generated/prisma"
 }
 
-/// Single-user personal site: the only possible role is `admin`.
+/// Account roles: `USER` for public registration, `ADMIN` for the seeded owner.
 enum Role {
   ADMIN
   USER
@@ -32,7 +32,7 @@ model User {
   /// PHC string of the argon2id hash; OWASP params (m=19456,t=2,p=1) are
   /// embedded next to the hash, inside the same string.
   passwordHash String
-  role         Role     @default(ADMIN)
+  role         Role     @default(USER)
   createdAt    DateTime @default(now())
 
   sessions RefreshSession[]
