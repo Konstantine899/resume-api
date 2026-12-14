@@ -115,7 +115,10 @@ export class PublicSkillTechnologyDto {
   @ApiProperty()
   name!: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    description: 'Safe inline SVG, media key or http(s) URL',
+    example: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  })
   iconSvg!: string;
 
   @ApiPropertyOptional()
@@ -186,7 +189,10 @@ export class PublicTechnologyDto {
   @ApiProperty()
   key!: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    description: 'http(s) URL or media key',
+    example: 'https://cdn.example.com/react.svg',
+  })
   url!: string;
 
   @ApiPropertyOptional()

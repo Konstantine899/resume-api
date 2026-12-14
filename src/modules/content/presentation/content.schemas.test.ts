@@ -7,6 +7,7 @@ import {
   jobUpdateSchema,
   projectCreateSchema,
   projectUpdateSchema,
+  skillCategoryUpsertSchema,
   technologyUpsertSchema,
 } from './content.schemas';
 
@@ -118,5 +119,105 @@ describe('stored URL scheme validation', () => {
     expect(projectUpdateSchema.safeParse({ link: null }).success).toBe(true);
     expect(projectUpdateSchema.safeParse({}).success).toBe(true);
     expect(jobUpdateSchema.safeParse({ companyUrl: null }).success).toBe(true);
+  });
+});
+
+// ---- E1.1: widened admin inputs ----
+const MEDIA_UUID = '2f1c9a7e-4b3d-4c8f-9a1b-7d6e5f4a3b2c';
+const BASE_SVG_KEY = `${MEDIA_UUID}.svg`;
+const BASE_WEBP_KEY = `${MEDIA_UUID}.webp`;
+const VARIANT_KEY = `${MEDIA_UUID}-320.webp`;
+
+function parseTechnologyUrl(url: string): ParseResult {
+  return technologyUpsertSchema.safeParse({ key: 'react', url });
+}
+
+function parseSkillIcon(iconSvg: string): ParseResult {
+  return skillCategoryUpsertSchema.safeParse({
+    category: 'frontend',
+    categoryName: 'Frontend',
+    technologies: [{ name: 'React', iconSvg }],
+  });
+}
+
+describe('technologyUpsertSchema.url (http(s) URL or base media key)', () => {
+  it.each([
+    ['https://example.com/icon.svg', 'https URL'],
+    [BASE_SVG_KEY, 'base svg key'],
+    [BASE_WEBP_KEY, 'base webp key'],
+  ])('accepts %s (%s)', (url) => {
+    expect(parseTechnologyUrl(url).success).toBe(true);
+  });
+
+  it.each([
+    ['javascript:alert(1)', 'javascript scheme'],
+    ['data:text/html,<script>alert(1)</script>', 'data scheme'],
+    ['ftp://example.com/file', 'ftp scheme'],
+    ['//evil.example/icon.svg', 'protocol-relative'],
+    ['/images/icon.svg', 'absolute-path relative'],
+    ['https://', 'http(s) with no host'],
+    [VARIANT_KEY, 'variant key'],
+    ['mailto:a@b.c', 'mailto'],
+    ['tel:+12025550100', 'tel'],
+  ])('rejects %s (%s)', (url) => {
+    expect(parseTechnologyUrl(url).success).toBe(false);
+  });
+
+  it('rejects a 2049-char http(s) URL that exceeds .max', () => {
+    const longUrl = 'https://example.com/' + 'a'.repeat(2049 - 'https://example.com/'.length);
+    expect(longUrl.length).toBe(2049);
+    expect(parseTechnologyUrl(longUrl).success).toBe(false);
+  });
+
+  it('trims surrounding whitespace before validating', () => {
+    expect(parseTechnologyUrl(`  ${BASE_SVG_KEY}  `).success).toBe(true);
+    expect(parseTechnologyUrl('  https://example.com/icon.svg  ').success).toBe(true);
+  });
+});
+
+describe('skillCategoryUpsertSchema.technologies[].iconSvg', () => {
+  it.each([
+    ['<svg xmlns="http://www.w3.org/2000/svg"></svg>', 'inline svg'],
+    [BASE_SVG_KEY, 'base media key'],
+    ['https://example.com/icon.svg', 'https URL'],
+  ])('accepts %s (%s)', (iconSvg) => {
+    expect(parseSkillIcon(iconSvg).success).toBe(true);
+  });
+
+  it.each([
+    ['<svg><script>alert(1)</script></svg>', 'script svg'],
+    ['javascript:alert(1)', 'javascript scheme'],
+    ['data:text/html,<script>alert(1)</script>', 'data scheme'],
+    ['//evil.example/icon.svg', 'protocol-relative'],
+    ['/icons/react.svg', 'absolute-path relative'],
+    [VARIANT_KEY, 'variant key'],
+  ])('rejects %s (%s)', (iconSvg) => {
+    expect(parseSkillIcon(iconSvg).success).toBe(false);
+  });
+});
+
+describe('regression: project/job/social link rules are unchanged', () => {
+  it('rejects javascript:, data: and protocol-relative for link fields', () => {
+    expect(
+      projectCreateSchema.safeParse({ ...projectInput, link: 'javascript:alert(1)' }).success,
+    ).toBe(false);
+    expect(
+      projectCreateSchema.safeParse({ ...projectInput, link: 'data:text/html,x' }).success,
+    ).toBe(false);
+    expect(projectCreateSchema.safeParse({ ...projectInput, link: '//evil.example' }).success).toBe(
+      false,
+    );
+    expect(
+      jobCreateSchema.safeParse({ ...jobInput, companyUrl: 'javascript:alert(1)' }).success,
+    ).toBe(false);
+    expect(jobCreateSchema.safeParse({ ...jobInput, companyUrl: 'data:text/html,x' }).success).toBe(
+      false,
+    );
+    expect(jobCreateSchema.safeParse({ ...jobInput, companyUrl: '//evil.example' }).success).toBe(
+      false,
+    );
+    expect(parseHref('javascript:alert(1)').success).toBe(false);
+    expect(parseHref('data:text/html,x').success).toBe(false);
+    expect(parseHref('//evil.example').success).toBe(false);
   });
 });

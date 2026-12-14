@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { SafeSvg } from '../domain/safe-svg';
+import { isBaseMediaKey } from '../../media/domain/media-key';
+import { isHttpUrl, isSafeSkillIcon } from '../domain/skill-icon';
 
 // ---- Shared primitives ----
 export const localizedTextSchema = z
@@ -130,14 +131,7 @@ const techSchema = z.object({
     .string()
     .trim()
     .min(1)
-    .refine((v) => {
-      try {
-        SafeSvg.of(v);
-        return true;
-      } catch {
-        return false;
-      }
-    }, 'Skill iconSvg is not safe'),
+    .refine(isSafeSkillIcon, 'Skill iconSvg must be a safe SVG, media key or http(s) URL'),
   invertInDark: z.boolean().optional(),
   iconFilter: z.string().trim().max(120).optional(),
 });
@@ -153,7 +147,15 @@ export const skillCategoryUpsertSchema = z
 export const technologyUpsertSchema = z
   .object({
     key: nonEmpty_trimmed(1, 48).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'technology key slug'),
-    url: safeUrlSchema('url'),
+    url: z
+      .string()
+      .trim()
+      .min(1)
+      .max(2048)
+      .refine(
+        (v) => isHttpUrl(v) || isBaseMediaKey(v),
+        'url must be an http(s) URL or a media key',
+      ),
     invertInDark: z.boolean().optional(),
   })
   .strict();

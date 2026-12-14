@@ -169,4 +169,22 @@ describe('public content mappers', () => {
     expect(output.startDate).toBe('2020-01-01T00:00:00.000Z');
     expect(output.endDate).toBeNull();
   });
+
+  it('accepts a media-key url/iconSvg in the public read model (E1.1)', () => {
+    const mediaKey = '2f1c9a7e-4b3d-4c8f-9a1b-7d6e5f4a3b2c.svg';
+    const technology = mapTechnology({ ...technologyProps, url: mediaKey });
+    expect(() => publicTechnologySchema.parse(technology)).not.toThrow();
+    expect(technology.url).toBe(mediaKey);
+    expect(Object.prototype.hasOwnProperty.call(technology, 'props')).toBe(false);
+    expect(JSON.stringify(technology)).not.toContain('updatedAt');
+
+    const skill = mapSkillCategory({
+      ...skillProps,
+      technologies: [{ name: 'React', iconSvg: mediaKey }],
+    });
+    expect(() => publicSkillCategorySchema.parse(skill)).not.toThrow();
+    expect(skill.technologies[0].iconSvg).toBe(mediaKey);
+    expect(Object.prototype.hasOwnProperty.call(skill.technologies[0], 'props')).toBe(false);
+    expect(JSON.stringify(skill)).not.toContain('updatedAt');
+  });
 });

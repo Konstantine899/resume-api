@@ -56,6 +56,12 @@ export function isMediaKey(value: string): boolean {
   return parseMediaKey(value) !== null;
 }
 
+/** True only for a BASE key (`<uuid>.<ext>`); variant keys return `false`. */
+export function isBaseMediaKey(value: string): boolean {
+  const parsed = parseMediaKey(value);
+  return parsed !== null && parsed.variantWidth === null;
+}
+
 export function baseMediaKey(uuid: string, extension: BaseExtension): string {
   return `${uuid}.${extension}`;
 }
