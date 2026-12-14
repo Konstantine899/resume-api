@@ -56,9 +56,10 @@ describe('POST /auth/register while registration is disabled (policy E10)', () =
   });
 
   it('matches the status of a genuine route miss', async () => {
-    // Comparison only: an unmatched path is answered by Express `finalhandler`,
-    // so its body is a `text/html` page, not `application/problem+json`. Status
-    // equality and the absence of policy words are asserted — not byte equality.
+    // Comparison only: in this app an unmatched `POST /auth/*` path is also
+    // answered by the RFC 7807 filter as `application/problem+json`, and the
+    // disabled route mimics that shape. Status equality, content-type equality
+    // and the absence of policy words are asserted — not byte equality.
     //
     // Throttler budget: this file sends 3 requests to `/auth/register` (one per
     // test) and they all match the global throttler, so a 429 seen here is the
@@ -68,7 +69,7 @@ describe('POST /auth/register while registration is disabled (policy E10)', () =
 
     expect(missing.status).toBe(404);
     expect(disabled.status).toBe(missing.status);
-    expect(missing.headers['content-type']).toContain('text/html');
+    expect(disabled.headers['content-type']).toBe(missing.headers['content-type']);
 
     // Guard against a vacuous scan: an absent field would stringify to the
     // literal "undefined" and trivially pass the regexes below.

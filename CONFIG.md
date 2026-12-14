@@ -28,11 +28,12 @@
 
 - RFC 7807 error body
 - registration is opt-in: `POST /auth/register` answers 404 unless `ALLOW_REGISTRATION=true`
-- accepted residuals of that gate: the global throttler still matches the
-  disabled route (so a client can observe 429 after the global limit), and the
-  404 body is `application/problem+json` rather than the `text/html` page an
-  Express route miss returns — status and `Cannot <METHOD> <path>` message match,
-  the bytes do not.
+- accepted residuals of that gate: (1) the global throttler still matches the
+  disabled route, so a client can observe 429 after the global limit; (2) the
+  404 message drops the query string (deliberate — client-supplied query data
+  is never reflected back), whereas Nest's own route-miss echoes `originalUrl`.
+  The 404 itself is a route-miss-shaped `application/problem+json` body
+  (`Cannot <METHOD> <path>`).
 - throttler per IP + login policy
 - authenticated admin routes only
 - magic bytes and UUID filenames for uploads

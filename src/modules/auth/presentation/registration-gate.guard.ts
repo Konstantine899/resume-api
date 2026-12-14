@@ -25,14 +25,18 @@ interface GateRequest {
  * - the per-route `RegisterIpThrottleGuard` does not run, so a disabled route
  *   consumes no per-route throttle bucket.
  *
- * Accepted residuals (both documented in CONFIG.md):
- * - the content type differs from a genuine Express route miss: this response
- *   goes through `Rfc7807ExceptionFilter` and is `application/problem+json`,
- *   whereas an unmatched path is answered by Express `finalhandler` as an HTML
- *   page. Status and message text match; the bytes do not. A JSON catch-all is
- *   deliberately out of scope;
+ * Accepted residuals (documented in CONFIG.md):
  * - the global throttler still matches the route, so a client can observe 429
- *   after the global limit.
+ *   after the global limit;
+ * - the 404 message drops the query string, whereas Nest's own not-found
+ *   handler echoes `originalUrl`: `POST /auth/register?x=1` answers
+ *   `Cannot POST /auth/register`. That is deliberate — client-supplied query
+ *   data is never reflected back.
+ *
+ * Apart from that, for a query-less request this 404 and a genuine route miss
+ * (`POST /auth/register-nope`) are the same shape — same status, same
+ * `Cannot <METHOD> <path>` message, same `application/problem+json` content
+ * type, both rendered by `Rfc7807ExceptionFilter`.
  */
 @Injectable()
 export class RegistrationGateGuard implements CanActivate {
@@ -45,7 +49,8 @@ export class RegistrationGateGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<GateRequest>();
     const method = typeof request.method === 'string' ? request.method.toUpperCase() : 'POST';
-    // `pathname` semantics like Express `finalhandler`: never echo a query string.
+    // Query string deliberately dropped: unlike Nest's not-found handler, which
+    // echoes `originalUrl`, client-supplied query data is never reflected back.
     const rawPath = request.path ?? request.url ?? '/auth/register';
     const path = rawPath.split('?', 1)[0] || '/auth/register';
 

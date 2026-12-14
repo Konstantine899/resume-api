@@ -12,8 +12,9 @@ export interface AuthConfig {
   jwtSecret: string;
   /**
    * ALLOW_REGISTRATION — not a secret. When `false`, POST /auth/register
-   * answers a route-miss-shaped 404; status and message match, content type
-   * differs (see CONFIG.md).
+   * answers a route-miss-shaped 404 (`Cannot <METHOD> <path>`,
+   * `application/problem+json`); for a query-less request it matches a genuine
+   * route miss (see CONFIG.md).
    */
   registrationEnabled: boolean;
 }

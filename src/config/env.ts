@@ -57,9 +57,9 @@ const envSchema = z
       .default('false')
       .transform((value) => value === 'true'),
     // Public registration switch for POST /auth/register. Off by default: the
-    // disabled route answers a route-miss-shaped 404 — same status and
-    // `Cannot <METHOD> <path>` message, but `application/problem+json` instead
-    // of the `finalhandler` HTML page (see CONFIG.md).
+    // disabled route answers a route-miss-shaped 404 — same status, same
+    // `Cannot <METHOD> <path>` message form, `application/problem+json` with
+    // the same fields as a genuine route miss (see CONFIG.md).
     ALLOW_REGISTRATION: z
       .enum(['true', 'false'])
       .default('false')
