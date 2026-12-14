@@ -50,9 +50,8 @@ approved 2026-10-29). Каждый пункт → пункт реализаци�
 - [ ] M-9. `DELETE /media/:key`: Admin, best-effort, удаляет базу и варианты;
       ключ ещё в документе → 409 без удаления; удаление не блокирует ответ.
       → SPEC §5, e2e.
-- [ ] M-10. `/images/*` compat shim: GET/DELETE делегируют в media; POST
-      выводит `kind` из MIME (SVG → icon, растр → portrait) и возвращает
-      `{ url: '/images/<key>', filename }`. → SPEC §5, e2e.
+- [x] M-10. Снято: удалено в E0 — контроллер никогда не регистрировался
+      в `MediaModule`.
 - [ ] M-11. `media.module.ts`: wiring портов на адаптеры, регистрация
       контроллеров, удаление `/images` из content-модуля.
 - [ ] M-12. Гейт: `npm run validate` → exit 0 (type-check, lint, format,
