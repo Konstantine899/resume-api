@@ -72,7 +72,11 @@ const jobInput = {
 
 type ParseResult = { success: boolean };
 
-/** Each stored URL field borrows the `socialLinks[].href` scheme gate. */
+/**
+ * Stored URL fields. `project/job` URLs borrow the `socialLinks[].href` scheme
+ * gate; since E1.1 `technology.url` has its own http(s)-or-base-media-key gate
+ * (covered separately below).
+ */
 const STORED_URL_CASES: Array<{ name: string; parse: (value: string) => ParseResult }> = [
   {
     name: 'project.link',
@@ -169,6 +173,16 @@ describe('technologyUpsertSchema.url (http(s) URL or base media key)', () => {
     expect(parseTechnologyUrl(longUrl).success).toBe(false);
   });
 
+  it('rejects unknown keys via .strict()', () => {
+    expect(
+      technologyUpsertSchema.safeParse({
+        key: 'react',
+        url: 'https://example.com/icon.svg',
+        name: 'React',
+      }).success,
+    ).toBe(false);
+  });
+
   it('trims surrounding whitespace before validating', () => {
     expect(parseTechnologyUrl(`  ${BASE_SVG_KEY}  `).success).toBe(true);
     expect(parseTechnologyUrl('  https://example.com/icon.svg  ').success).toBe(true);
@@ -190,6 +204,9 @@ describe('skillCategoryUpsertSchema.technologies[].iconSvg', () => {
     ['data:text/html,<script>alert(1)</script>', 'data scheme'],
     ['//evil.example/icon.svg', 'protocol-relative'],
     ['/icons/react.svg', 'absolute-path relative'],
+    ['ftp://example.com/file', 'ftp scheme'],
+    ['mailto:a@b.c', 'mailto'],
+    ['tel:+12025550100', 'tel'],
     [VARIANT_KEY, 'variant key'],
   ])('rejects %s (%s)', (iconSvg) => {
     expect(parseSkillIcon(iconSvg).success).toBe(false);
