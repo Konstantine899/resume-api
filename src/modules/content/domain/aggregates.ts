@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { LocalizedText } from './localized-text';
 import { LocalizedText as LT } from './localized-text';
-import { SafeSvg } from './safe-svg';
+import { assertSafeSkillIcon } from './skill-icon';
 import { ContentDomainError } from './content-domain-error';
 
 const assert = (cond: boolean, msg: string): void => {
@@ -342,18 +342,15 @@ export class SkillCategory {
     );
     const names = input.technologies.map((t) => t.name);
     assert(new Set(names).size === names.length, 'Skill duplicate technology');
-    for (const tech of input.technologies) {
-      try {
-        SafeSvg.of(tech.iconSvg);
-      } catch {
-        throw new ContentDomainError('SkillTechnology.iconSvg must be safe SVG');
-      }
-    }
+    const technologies = input.technologies.map((tech) => ({
+      ...tech,
+      iconSvg: assertSafeSkillIcon(tech.iconSvg),
+    }));
     return new SkillCategory({
       id: input.id ?? randomUUID(),
       category: input.category,
       categoryName: input.categoryName.trim(),
-      technologies: input.technologies,
+      technologies,
       updatedAt: new Date(),
     });
   }
@@ -381,14 +378,10 @@ export class SkillCategory {
     if (input.technologies !== undefined) {
       const names = input.technologies.map((t) => t.name);
       assert(new Set(names).size === names.length, 'Skill duplicate technology');
-      for (const tech of input.technologies) {
-        try {
-          SafeSvg.of(tech.iconSvg);
-        } catch {
-          throw new ContentDomainError('SkillTechnology.iconSvg must be safe SVG');
-        }
-      }
-      this.props.technologies = input.technologies;
+      this.props.technologies = input.technologies.map((tech) => ({
+        ...tech,
+        iconSvg: assertSafeSkillIcon(tech.iconSvg),
+      }));
     }
     this.props.updatedAt = new Date();
   }

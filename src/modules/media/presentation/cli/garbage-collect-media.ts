@@ -6,35 +6,15 @@ import path from 'node:path';
 import { parseEnv } from '../../../../config/env';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { parseMediaKey } from '../../domain/media-key';
+import { collectMediaReferenceKeys } from '../../infrastructure/media-reference-keys';
 
 const env = parseEnv();
 const apply = process.argv.includes('--apply');
 const prisma = new PrismaService();
 
-async function referencedKeys(): Promise<Set<string>> {
-  const refs = new Set<string>();
-  const [about, projects, technologies] = await Promise.all([
-    prisma.aboutContent.findMany({ select: { portrait: true } }),
-    prisma.project.findMany({ select: { image: true } }),
-    prisma.technology.findMany({ select: { url: true } }),
-  ]);
-  for (const row of about) {
-    if (typeof row.portrait === 'string' && row.portrait.trim() !== '') {
-      refs.add(row.portrait.trim());
-    }
-  }
-  for (const row of projects) {
-    refs.add(row.image);
-  }
-  for (const row of technologies) {
-    refs.add(row.url);
-  }
-  return refs;
-}
-
 async function main(): Promise<void> {
   const root = path.resolve(env.UPLOADS_DIR);
-  const refs = await referencedKeys();
+  const refs = await collectMediaReferenceKeys(prisma);
   const entries = await fs.readdir(root);
   const candidates: string[] = [];
 

@@ -116,6 +116,15 @@ describe('MediaService', () => {
     expect(storage.deleted).toEqual([]);
   });
 
+  it('refuses to delete a key referenced only by a skill icon (E1.1)', async () => {
+    const storage = new FakeStorage();
+    const references: MediaReferences = { isReferenced: vi.fn(async () => true) };
+    const service = new MediaService({ process: vi.fn() }, storage, references);
+
+    await expect(service.remove(`${UUID}.svg`)).rejects.toBeInstanceOf(MediaConflictError);
+    expect(storage.deleted).toEqual([]);
+  });
+
   it('deletes a base key together with its variants', async () => {
     const storage = new FakeStorage();
     const service = new MediaService({ process: vi.fn() }, storage, {

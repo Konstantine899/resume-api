@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allVariantKeys,
   baseMediaKey,
+  isBaseMediaKey,
   isMediaKey,
   parseMediaKey,
   variantMediaKey,
@@ -55,5 +56,13 @@ describe('media keys (plan D1/D2)', () => {
       `${UUID}-640.webp`,
       `${UUID}-960.webp`,
     ]);
+  });
+
+  it('isBaseMediaKey accepts only base keys', () => {
+    expect(isBaseMediaKey(`${UUID}.svg`)).toBe(true);
+    expect(isBaseMediaKey(`${UUID}.jpeg`)).toBe(true);
+    expect(isBaseMediaKey(`${UUID}-320.webp`)).toBe(false);
+    expect(isBaseMediaKey('nope.svg')).toBe(false);
+    expect(isBaseMediaKey('../evil.svg')).toBe(false);
   });
 });
