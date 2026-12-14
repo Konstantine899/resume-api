@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Inject, Injectable } from '@nestjs/common';
 
-import { PrismaService } from '../../../prisma/prisma.service';
 import { LocalizedText } from '../domain/localized-text';
 import {
   AboutContent,
@@ -12,6 +11,7 @@ import {
   Technology,
   SiteSettings,
 } from '../domain/aggregates';
+import { ContentPrismaClient } from './content-prisma-client';
 import type {
   AboutRepository,
   ContactRepository,
@@ -61,10 +61,10 @@ function toRecordLocalized(value: unknown): Record<string, LocalizedText> {
 
 @Injectable()
 export class PrismaAboutRepository implements AboutRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(ContentPrismaClient) private readonly db: ContentPrismaClient) {}
 
   async get(): Promise<AboutContent | null> {
-    const row = await this.prisma.aboutContent.findUnique({ where: { id: 'singleton' } });
+    const row = await this.db.client().aboutContent.findUnique({ where: { id: 'singleton' } });
     if (!row) return null;
     return AboutContent.reconstitute({
       id: row.id,
@@ -83,7 +83,7 @@ export class PrismaAboutRepository implements AboutRepository {
 
   async save(entity: AboutContent): Promise<void> {
     const p = entity.toProps();
-    await this.prisma.aboutContent.upsert({
+    await this.db.client().aboutContent.upsert({
       where: { id: p.id },
       create: {
         id: p.id,
@@ -114,10 +114,10 @@ export class PrismaAboutRepository implements AboutRepository {
 
 @Injectable()
 export class PrismaContactRepository implements ContactRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(ContentPrismaClient) private readonly db: ContentPrismaClient) {}
 
   async get(): Promise<ContactContent | null> {
-    const row = await this.prisma.contactContent.findUnique({ where: { id: 'singleton' } });
+    const row = await this.db.client().contactContent.findUnique({ where: { id: 'singleton' } });
     if (!row) return null;
     return ContactContent.reconstitute({
       id: row.id,
@@ -135,7 +135,7 @@ export class PrismaContactRepository implements ContactRepository {
 
   async save(entity: ContactContent): Promise<void> {
     const p = entity.toProps();
-    await this.prisma.contactContent.upsert({
+    await this.db.client().contactContent.upsert({
       where: { id: p.id },
       create: {
         id: p.id,
@@ -158,7 +158,7 @@ export class PrismaContactRepository implements ContactRepository {
 
 @Injectable()
 export class PrismaProjectRepository implements ProjectRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(ContentPrismaClient) private readonly db: ContentPrismaClient) {}
 
   private toDomain(row: any): Project {
     return Project.reconstitute({
@@ -180,16 +180,16 @@ export class PrismaProjectRepository implements ProjectRepository {
   }
 
   async findById(id: string): Promise<Project | null> {
-    const row = await this.prisma.project.findUnique({ where: { id } });
+    const row = await this.db.client().project.findUnique({ where: { id } });
     return row ? this.toDomain(row) : null;
   }
   async list(): Promise<Project[]> {
-    const rows = await this.prisma.project.findMany({ orderBy: { createdAt: 'desc' } });
+    const rows = await this.db.client().project.findMany({ orderBy: { createdAt: 'desc' } });
     return rows.map((r) => this.toDomain(r));
   }
   async save(entity: Project): Promise<void> {
     const p = entity.toProps();
-    await this.prisma.project.upsert({
+    await this.db.client().project.upsert({
       where: { id: p.id },
       create: {
         id: p.id,
@@ -224,13 +224,13 @@ export class PrismaProjectRepository implements ProjectRepository {
     });
   }
   async delete(id: string): Promise<void> {
-    await this.prisma.project.delete({ where: { id } });
+    await this.db.client().project.delete({ where: { id } });
   }
 }
 
 @Injectable()
 export class PrismaSkillCategoryRepository implements SkillCategoryRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(ContentPrismaClient) private readonly db: ContentPrismaClient) {}
 
   private toDomain(row: any): SkillCategory {
     return SkillCategory.reconstitute({
@@ -243,16 +243,18 @@ export class PrismaSkillCategoryRepository implements SkillCategoryRepository {
   }
 
   async findByCategory(category: string): Promise<SkillCategory | null> {
-    const row = await this.prisma.skillCategory.findUnique({ where: { category } });
+    const row = await this.db.client().skillCategory.findUnique({ where: { category } });
     return row ? this.toDomain(row) : null;
   }
   async list(): Promise<SkillCategory[]> {
-    const rows = await this.prisma.skillCategory.findMany({ orderBy: { categoryName: 'asc' } });
+    const rows = await this.db
+      .client()
+      .skillCategory.findMany({ orderBy: { categoryName: 'asc' } });
     return rows.map((r) => this.toDomain(r));
   }
   async save(entity: SkillCategory): Promise<void> {
     const p = entity.toProps();
-    await this.prisma.skillCategory.upsert({
+    await this.db.client().skillCategory.upsert({
       where: { category: p.category },
       create: {
         id: p.id,
@@ -270,13 +272,13 @@ export class PrismaSkillCategoryRepository implements SkillCategoryRepository {
     });
   }
   async delete(category: string): Promise<void> {
-    await this.prisma.skillCategory.delete({ where: { category } });
+    await this.db.client().skillCategory.delete({ where: { category } });
   }
 }
 
 @Injectable()
 export class PrismaJobRepository implements JobRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(ContentPrismaClient) private readonly db: ContentPrismaClient) {}
 
   private toDomain(row: any): Job {
     return Job.reconstitute({
@@ -300,16 +302,16 @@ export class PrismaJobRepository implements JobRepository {
   }
 
   async findById(id: string): Promise<Job | null> {
-    const row = await this.prisma.job.findUnique({ where: { id } });
+    const row = await this.db.client().job.findUnique({ where: { id } });
     return row ? this.toDomain(row) : null;
   }
   async list(): Promise<Job[]> {
-    const rows = await this.prisma.job.findMany({ orderBy: { startDate: 'desc' } });
+    const rows = await this.db.client().job.findMany({ orderBy: { startDate: 'desc' } });
     return rows.map((r) => this.toDomain(r));
   }
   async save(entity: Job): Promise<void> {
     const p = entity.toProps();
-    await this.prisma.job.upsert({
+    await this.db.client().job.upsert({
       where: { id: p.id },
       create: {
         id: p.id,
@@ -348,13 +350,13 @@ export class PrismaJobRepository implements JobRepository {
     });
   }
   async delete(id: string): Promise<void> {
-    await this.prisma.job.delete({ where: { id } });
+    await this.db.client().job.delete({ where: { id } });
   }
 }
 
 @Injectable()
 export class PrismaTechnologyRepository implements TechnologyRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(ContentPrismaClient) private readonly db: ContentPrismaClient) {}
 
   private toDomain(row: any): Technology {
     return Technology.reconstitute({
@@ -366,16 +368,16 @@ export class PrismaTechnologyRepository implements TechnologyRepository {
   }
 
   async findByKey(key: string): Promise<Technology | null> {
-    const row = await this.prisma.technology.findUnique({ where: { key } });
+    const row = await this.db.client().technology.findUnique({ where: { key } });
     return row ? this.toDomain(row) : null;
   }
   async list(): Promise<Technology[]> {
-    const rows = await this.prisma.technology.findMany({ orderBy: { key: 'asc' } });
+    const rows = await this.db.client().technology.findMany({ orderBy: { key: 'asc' } });
     return rows.map((r) => this.toDomain(r));
   }
   async save(entity: Technology): Promise<void> {
     const p = entity.toProps();
-    await this.prisma.technology.upsert({
+    await this.db.client().technology.upsert({
       where: { key: p.key },
       create: {
         key: p.key,
@@ -391,16 +393,16 @@ export class PrismaTechnologyRepository implements TechnologyRepository {
     });
   }
   async delete(key: string): Promise<void> {
-    await this.prisma.technology.delete({ where: { key } });
+    await this.db.client().technology.delete({ where: { key } });
   }
 }
 
 @Injectable()
 export class PrismaSiteSettingsRepository implements SiteSettingsRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(ContentPrismaClient) private readonly db: ContentPrismaClient) {}
 
   async get(): Promise<SiteSettings | null> {
-    const row = await this.prisma.siteSettings.findUnique({ where: { id: 'singleton' } });
+    const row = await this.db.client().siteSettings.findUnique({ where: { id: 'singleton' } });
     if (!row) return null;
     return SiteSettings.reconstitute({
       id: row.id,
@@ -412,7 +414,7 @@ export class PrismaSiteSettingsRepository implements SiteSettingsRepository {
 
   async save(entity: SiteSettings): Promise<void> {
     const p = entity.toProps();
-    await this.prisma.siteSettings.upsert({
+    await this.db.client().siteSettings.upsert({
       where: { id: p.id },
       create: {
         id: p.id,

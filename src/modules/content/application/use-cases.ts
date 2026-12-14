@@ -634,8 +634,8 @@ export class DryRunContentImporter {
       );
     }
 
-    // Apply via repositories/use-cases inside the transaction envelope. The envelope only wraps
-    // the call: repositories still use the root Prisma client, so this import is not atomic.
+    // Apply via repositories/use-cases inside a single interactive transaction, so any
+    // failure rolls back every write of this batch.
     try {
       const applyWork = async (): Promise<void> => {
         if (dump.about) {
@@ -668,7 +668,7 @@ export class DryRunContentImporter {
         }
       };
 
-      await this.txRunner.runInTransaction(() => applyWork());
+      await this.txRunner.runInTransaction(applyWork);
     } catch (e) {
       const err = { path: '(apply)', message: (e as Error).message };
       return this.makeResult(
