@@ -6,16 +6,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { parseEnv, type Env } from './config/env';
 import { createApp } from './create-app';
+import { assertE2EDatabase, prepareE2EEnv } from './modules/auth/e2e-helpers';
 
-// Test-only credentials: the suite talks to the docker-compose database.
-if (!process.env['DATABASE_URL']) {
-  process.env['DATABASE_URL'] = 'postgresql://postgres:postgres@localhost:5432/resume_api';
-}
-if (!process.env['JWT_SECRET']) {
-  process.env['JWT_SECRET'] = 'e2e-only-secret-not-for-production-0123456789';
-}
-
-const env: Env = parseEnv(process.env);
+// The shared helper forces the test database (E2E_DATABASE_URL or db-test on 5433),
+// overriding any .env DATABASE_URL so this suite can never hit the dev database.
+const env: Env = prepareE2EEnv();
 
 let app: INestApplication;
 
@@ -24,11 +19,15 @@ async function createIsolatedApp(overrides: Partial<NodeJS.ProcessEnv>): Promise
 }
 
 beforeAll(async () => {
+  assertE2EDatabase(env.DATABASE_URL);
   app = await createApp(env);
   await app.init();
 });
 
 afterAll(async () => {
+  if (!app) {
+    return;
+  }
   await app.close();
 });
 
@@ -40,7 +39,7 @@ describe('health endpoints', () => {
     expect(response.body).toEqual({ status: 'ok' });
     expect(Object.keys(response.body)).toEqual(['status']);
     expect(JSON.stringify(response.body)).not.toMatch(
-      /version|node|npm|production|development|24\.|0\.1\.0/i,
+      /version|node|npm|production|development|26\.|0\.1\.0/i,
     );
   });
 
@@ -81,7 +80,10 @@ describe('swagger gating', () => {
   });
 
   it('serves /docs and /openapi.json when the flag is on outside production', async () => {
-    const documented = await createIsolatedApp({ SWAGGER_ENABLED: 'true' });
+    const documented = await createIsolatedApp({
+      SWAGGER_ENABLED: 'true',
+      NODE_ENV: 'development',
+    });
 
     expect((await request(documented.getHttpServer()).get('/docs')).status).toBe(200);
     const spec = await request(documented.getHttpServer()).get('/openapi.json');

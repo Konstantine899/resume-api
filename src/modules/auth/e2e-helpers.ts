@@ -37,11 +37,13 @@ export function prepareE2EEnv(): Env {
 
 /**
  * Guards a destructive suite against the dev database: the URL must target the
- * test port `5433` or a database name ending in `_test`. The error names the
- * target as `host:port/db` only — credentials are never printed.
+ * test port `5433` or a database name ending in `_test`. It validates the given
+ * URL during the test process (defaulting to `process.env['DATABASE_URL']`), so
+ * callers can pass the exact snapshot the app is constructed from. The error
+ * names the target as `host:port/db` only — credentials are never printed.
  */
-export function assertE2EDatabase(): void {
-  const raw = process.env['DATABASE_URL'] ?? '';
+export function assertE2EDatabase(target: string | undefined = process.env['DATABASE_URL']): void {
+  const raw = target ?? '';
   let url: URL;
   try {
     url = new URL(raw);
