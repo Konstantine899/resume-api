@@ -134,6 +134,48 @@ describe('POST /content/import', () => {
     expect(await ctx.prisma.contactContent.count()).toBe(1);
   });
 
+  it('rolls back every write when the apply phase fails inside the transaction', async () => {
+    await resetContent(ctx.prisma);
+
+    const failingDump = {
+      about: {
+        fullName: 'Rolled Back User',
+        descriptions: [{ en: 'desc', ru: 'описание' }],
+        stats: { years: { en: '5', ru: '5' } },
+        ctaLabel: null,
+      },
+      skillCategories: [
+        {
+          id: 'dup-1',
+          category: 'rollback-backend',
+          categoryName: 'Backend',
+          technologies: [{ name: 'Node', iconSvg: VALID_SVG }],
+        },
+        {
+          id: 'dup-1',
+          category: 'rollback-frontend',
+          categoryName: 'Frontend',
+          technologies: [{ name: 'React', iconSvg: VALID_SVG }],
+        },
+      ],
+    };
+
+    const response = await request(ctx.app.getHttpServer())
+      .post('/content/import')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ dump: failingDump, dryRun: false });
+
+    expect(response.status).toBe(200);
+    expect(response.body.applied).toBe(false);
+    expect(response.body.willWrite).toBe(false);
+    expect(response.body.errors[0].path).toBe('(apply)');
+
+    expect(await ctx.prisma.aboutContent.count()).toBe(0);
+    expect(await ctx.prisma.skillCategory.count()).toBe(0);
+
+    await resetContent(ctx.prisma);
+  });
+
   it('requires an admin token', async () => {
     const anonymous = await request(ctx.app.getHttpServer())
       .post('/content/import')

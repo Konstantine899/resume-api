@@ -22,6 +22,7 @@ import {
   TECHNOLOGY_REPOSITORY,
 } from './content.tokens';
 import { PrismaTransactionRunner } from './infrastructure/prisma-transaction.runner';
+import { ContentPrismaClient } from './infrastructure/content-prisma-client';
 import {
   CreateJobUseCase,
   CreateProjectUseCase,
@@ -82,6 +83,7 @@ import { SiteSettingsController } from './presentation/site-settings.controller'
     { provide: TECHNOLOGY_REPOSITORY, useClass: PrismaTechnologyRepository },
     { provide: SITE_SETTINGS_REPOSITORY, useClass: PrismaSiteSettingsRepository },
     { provide: CONTENT_TRANSACTION_RUNNER, useClass: PrismaTransactionRunner },
+    ContentPrismaClient,
     GetAboutUseCase,
     UpsertAboutUseCase,
     UpsertSiteSettingsUseCase,
