@@ -53,7 +53,7 @@ approved 2026-10-29). Каждый пункт → пункт реализаци�
 - [x] M-10. Снято: удалено в E0 — контроллер никогда не регистрировался
       в `MediaModule`.
 - [ ] M-11. `media.module.ts`: wiring портов на адаптеры, регистрация
-      контроллеров, удаление `/images` из content-модуля.
+      контроллеров.
 - [ ] M-12. Гейт: `npm run validate` → exit 0 (type-check, lint, format,
       unit, e2e, build). PR-1a → зелёный CI → squash-merge в `dev` +
       delete-branch; пара → `status: done`.
