@@ -11,6 +11,7 @@ import { AssetsModule } from '../assets/assets.module';
 import { RolesGuard } from '../content/presentation/roles.guard';
 import { ContentModule } from '../content/content.module';
 import { MediaModule } from '../media/media.module';
+import { MessagesModule } from '../messages/messages.module';
 import { AuthModule } from './auth.module';
 import { AdminAccessGuard } from './presentation/admin-access.guard';
 import { JwtAuthGuard } from './presentation/jwt-auth.guard';
@@ -102,8 +103,15 @@ function collectModuleTree(moduleClass: object, seen = new Set<object>()): objec
   return modules;
 }
 
-/** The five feature modules that are expected to own controllers. */
-const MODULES = [ContentModule, AuthModule, AssetsModule, MediaModule, HealthModule];
+/** The six feature modules that are expected to own controllers. */
+const MODULES = [
+  ContentModule,
+  AuthModule,
+  AssetsModule,
+  MediaModule,
+  MessagesModule,
+  HealthModule,
+];
 
 const APP_MODULES = collectModuleTree(AppModule);
 const CONTROLLER_MODULES = APP_MODULES.filter(
@@ -127,6 +135,7 @@ const routeKey = (route: RouteRecord): string => `${route.method} ${route.path}`
 const GOLDEN_PUBLIC_ROUTES = new Set<string>([
   'GET public/about',
   'GET public/contact',
+  'POST public/contact/messages',
   'GET public/projects',
   'GET public/skills',
   'GET public/jobs',
@@ -145,15 +154,24 @@ const GOLDEN_PUBLIC_ROUTES = new Set<string>([
 const REQUIRED_PUBLIC_ROUTES = GOLDEN_PUBLIC_ROUTES;
 
 /**
- * Auth endpoints must be public to bootstrap a session but are inherently
- * POST. They are the only allowed exception to "no public mutating route".
+ * POST routes that are allowed to be public even though every public mutation
+ * is normally forbidden: the auth bootstrap endpoints, plus the anonymous
+ * contact form (E4). The form is rate-limited per IP and honeypot-protected;
+ * it is the only public mutation outside `/auth/*`.
  */
 const PUBLIC_MUTATION_EXEMPT = new Set<string>([
   'POST auth/register',
   'POST auth/login',
   'POST auth/refresh',
   'POST auth/logout',
+  'POST public/contact/messages',
 ]);
+
+/**
+ * The only public POST routes allowed under `/public/*`. The public read model
+ * stays GET-only; a deliberate exception has to be listed here as well.
+ */
+const PUBLIC_POST_ROUTES = new Set<string>(['POST public/contact/messages']);
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const CONTRADICTORY_GUARDS = new Set<unknown>([JwtAuthGuard, RolesGuard]);
@@ -204,9 +222,14 @@ describe('route inventory', () => {
     }
   });
 
-  it('public content and health routes are GET-only', () => {
+  it('public content and health routes are GET-only outside the listed POST exception', () => {
     for (const route of PUBLIC_ROUTES) {
-      if (route.path.startsWith('public/') || route.path.startsWith('health/')) {
+      if (!route.path.startsWith('public/') && !route.path.startsWith('health/')) {
+        continue;
+      }
+      if (PUBLIC_POST_ROUTES.has(routeKey(route))) {
+        expect(route.method).toBe('POST');
+      } else {
         expect(route.method).toBe('GET');
       }
     }

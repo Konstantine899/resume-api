@@ -16,6 +16,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ContentModule } from './modules/content/content.module';
 import { AssetsModule } from './modules/assets/assets.module';
 import { MediaModule } from './modules/media/media.module';
+import { MessagesModule } from './modules/messages/messages.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -26,6 +27,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AssetsModule,
     ContentModule,
     MediaModule,
+    MessagesModule,
     HealthModule,
   ],
   providers: [

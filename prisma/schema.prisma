@@ -26,6 +26,15 @@ enum SessionState {
   revoked
 }
 
+/// Contact-form submission lifecycle. NEW -> READ -> REPLIED; REPLIED is
+/// terminal. Timestamps mirror the status: readAt is set when status becomes
+/// READ, repliedAt when it becomes REPLIED.
+enum MessageStatus {
+  NEW
+  READ
+  REPLIED
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
@@ -39,17 +48,17 @@ model User {
 }
 
 model RefreshSession {
-  id        String       @id @default(uuid())
-  familyId  String
-  userId    String
-  deviceId  String
+  id            String       @id @default(uuid())
+  familyId      String
+  userId        String
+  deviceId      String
   /// SHA-256 hex of the refresh token; the raw token exists only in flight.
-  tokenHash String       @unique
-  status    SessionState @default(active)
-  expiresAt DateTime
-  createdAt DateTime     @default(now())
-  usedAt    DateTime?
-  revokedAt DateTime?
+  tokenHash     String       @unique
+  status        SessionState @default(active)
+  expiresAt     DateTime
+  createdAt     DateTime     @default(now())
+  usedAt        DateTime?
+  revokedAt     DateTime?
   /// reuse | logout | replaced | expired
   revokedReason String?
 
@@ -89,20 +98,20 @@ model ContactContent {
 }
 
 model Project {
-  id          String    @id @default(uuid())
+  id          String   @id @default(uuid())
   title       String
   description Json
   techIcons   Json
   link        String?
-  image       String    @default("")
+  image       String   @default("")
   category    String?
   status      String?
-  featured    Boolean   @default(false)
+  featured    Boolean  @default(false)
   role        Json?
   metrics     Json?
   year        Int?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   @@index([featured])
   @@index([createdAt])
@@ -110,11 +119,11 @@ model Project {
 }
 
 model SkillCategory {
-  id             String  @id @default(uuid())
-  category       String  @unique
-  categoryName   String
-  technologies   Json
-  updatedAt      DateTime @updatedAt
+  id           String   @id @default(uuid())
+  category     String   @unique
+  categoryName String
+  technologies Json
+  updatedAt    DateTime @updatedAt
 
   @@index([updatedAt])
 }
@@ -144,10 +153,10 @@ model Job {
 }
 
 model Technology {
-  key           String   @id
-  url           String
-  invertInDark  Boolean?
-  updatedAt     DateTime @updatedAt
+  key          String   @id
+  url          String
+  invertInDark Boolean?
+  updatedAt    DateTime @updatedAt
 
   @@index([updatedAt])
 }
@@ -159,4 +168,23 @@ model SiteSettings {
   updatedAt DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+// Contact form (Step E4). Submissions are append-only from the public side;
+// status transitions are driven by the admin read/reply flow.
+
+model ContactMessage {
+  id        String        @id @default(uuid())
+  email     String
+  subject   String?
+  body      String
+  source    String?
+  locale    String?
+  status    MessageStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  readAt    DateTime?
+  repliedAt DateTime?
+
+  @@index([status])
+  @@index([createdAt])
 }
