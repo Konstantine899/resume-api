@@ -20,6 +20,36 @@ import { Argon2PasswordHasher } from './infrastructure/argon2-password-hasher';
 const DEFAULT_E2E_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5433/resume_api_test';
 
 /**
+ * Original values of every environment key touched by `prepareE2EEnv`, captured
+ * the first time each key is seen (including `undefined`). `restoreE2EEnv`
+ * puts them back, deleting keys that were absent, so a suite never leaks its
+ * test overrides into another suite or into a later run in the same process.
+ */
+const originalEnv = new Map<string, string | undefined>();
+
+function snapshotEnvKey(key: string): void {
+  if (!originalEnv.has(key)) {
+    originalEnv.set(key, process.env[key]);
+  }
+}
+
+/**
+ * Restores the process environment to the snapshot taken by the first
+ * `prepareE2EEnv` call, then clears the snapshot. Safe to call when nothing was
+ * prepared (for example from a global `afterAll` in the e2e setup file).
+ */
+export function restoreE2EEnv(): void {
+  for (const [key, value] of originalEnv) {
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+  originalEnv.clear();
+}
+
+/**
  * Prepares the process environment for e2e. `config/env` imports
  * `dotenv/config`, so a developer `.env` may already have set `DATABASE_URL` to
  * the port-5432 dev database before this runs; the test URL is therefore
@@ -28,6 +58,11 @@ const DEFAULT_E2E_DATABASE_URL = 'postgresql://postgres:postgres@localhost:5433/
  * affected — no `.env` file or user config is edited.
  */
 export function prepareE2EEnv(overrides: NodeJS.ProcessEnv = {}): Env {
+  snapshotEnvKey('DATABASE_URL');
+  snapshotEnvKey('JWT_SECRET');
+  for (const key of Object.keys(overrides)) {
+    snapshotEnvKey(key);
+  }
   process.env['DATABASE_URL'] = process.env['E2E_DATABASE_URL'] ?? DEFAULT_E2E_DATABASE_URL;
   if (!process.env['JWT_SECRET']) {
     process.env['JWT_SECRET'] = 'e2e-only-secret-not-for-production-0123456789';
@@ -101,7 +136,14 @@ export function refreshCookieValue(setCookie: string | string[] | undefined): st
   const header = Array.isArray(setCookie) ? setCookie[0] : setCookie;
   const match = /^refresh_token=([^;]*)/.exec(header ?? '');
   if (!match) {
-    throw new Error(`no refresh_token cookie in set-cookie: ${String(header)}`);
+    // The header carries a live refresh token: describe its shape and size only,
+    // never its value, so a failing assertion cannot leak a token into CI logs.
+    const shape = Array.isArray(setCookie)
+      ? `array of ${setCookie.length} entries`
+      : setCookie === undefined
+        ? 'absent'
+        : `string of ${setCookie.length} chars`;
+    throw new Error(`no refresh_token cookie in set-cookie header (${shape})`);
   }
   return match[1];
 }

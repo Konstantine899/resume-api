@@ -26,7 +26,7 @@ import type { MediaKind } from '../domain/ports';
 import { sendMedia } from './media-response';
 import { MAX_UPLOAD_BYTES, readUploadedFile, type MulterRequest } from './upload-file';
 
-/** Upload is admin-only and batched (icons); keep the global bucket, loosen the cap. */
+/** Upload is admin-only and batched (icons); keep the global bucket, lower the cap. */
 const UPLOAD_THROTTLE = { default: { limit: 30, ttl: 60_000 } };
 
 function parseKind(value: unknown): MediaKind {

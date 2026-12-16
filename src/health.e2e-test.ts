@@ -83,6 +83,7 @@ describe('swagger gating', () => {
     const documented = await createIsolatedApp({
       SWAGGER_ENABLED: 'true',
       NODE_ENV: 'development',
+      ALLOW_REGISTRATION: 'true',
     });
 
     expect((await request(documented.getHttpServer()).get('/docs')).status).toBe(200);
@@ -90,6 +91,23 @@ describe('swagger gating', () => {
     expect(spec.status).toBe(200);
     expect(spec.body).toHaveProperty('openapi');
     expect(spec.body.paths).toHaveProperty('/health/live');
+    // Registration is enabled: the operation is advertised.
+    expect(spec.body.paths).toHaveProperty('/auth/register');
+
+    await documented.close();
+  });
+
+  it('omits the registration operation from /openapi.json when the flag is off', async () => {
+    const documented = await createIsolatedApp({
+      SWAGGER_ENABLED: 'true',
+      NODE_ENV: 'development',
+      ALLOW_REGISTRATION: 'false',
+    });
+
+    const spec = await request(documented.getHttpServer()).get('/openapi.json');
+    expect(spec.status).toBe(200);
+    // A disabled route must not be advertised in the published document.
+    expect(spec.body.paths).not.toHaveProperty('/auth/register');
 
     await documented.close();
   });
