@@ -5,7 +5,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RolesGuard } from '../../content/presentation/roles.guard';
+import { RolesGuard } from './roles.guard';
 import { AdminAccessGuard } from './admin-access.guard';
 import { Authenticated, IS_AUTHENTICATED_KEY } from './authenticated.decorator';
 import type { AccessTokenIssuer } from '../domain/ports';

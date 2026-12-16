@@ -81,10 +81,12 @@ spec: SPEC.md
       до тысяч строк.
 - [ ] **O-5. Frontend-форма и её UX** (включая honeypot в разметке и
       локализацию). Решение: пара фронтенда, backend-контракт не меняется.
-- [ ] **O-6. Вынести `RolesGuard` из вертикали `content`** в общее
-      security-расположение: сейчас его импортируют сама `content`,
-      `media` (`media.controller.ts`, `media.module.ts`), `messages`
-      (`messages.controller.ts`, `messages.module.ts`) и `auth`
-      (`admin-access.guard.ts`, `admin-access.guard.test.ts`,
-      `route-inventory.test.ts`). Решение: владелец архитектуры;
-      изменение вне объёма E4.
+- [x] **O-6. Вынести `RolesGuard` из вертикали `content`.** Реализовано в
+      рабочем дереве: гард живёт в
+      `src/modules/auth/presentation/roles.guard.ts` — рядом с
+      `JwtAuthGuard` и `AdminAccessGuard`; `AuthModule` объявляет его
+      провайдером и экспортирует, локальные провайдеры убраны из
+      `content`/`media`/`messages`. Поведение не изменилось: 403 с тегом
+      `auth.forbidden` для не-admin; маршруты, гарды и их порядок прежние.
+      Изменение выходит отдельным PR. Проверка `npm run validate` и
+      слияние PR — за человеком, на момент записи не выполнены.

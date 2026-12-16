@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 
 import { AuthModule } from '../auth/auth.module';
-import { RolesGuard } from '../content/presentation/roles.guard';
 import {
   ListContactMessagesUseCase,
   SubmitContactMessageUseCase,
@@ -15,7 +14,7 @@ import { PublicMessagesController } from './presentation/public-messages.control
 /**
  * Composition root of the messages context: the repository port is bound to
  * its Prisma adapter here. `PrismaModule` is global; `AuthModule` supplies
- * `JwtAuthGuard`, while `RolesGuard` is provided locally (as `MediaModule` does).
+ * `JwtAuthGuard` and `RolesGuard`. There are no local guard providers.
  */
 @Module({
   imports: [AuthModule],
@@ -25,7 +24,6 @@ import { PublicMessagesController } from './presentation/public-messages.control
     SubmitContactMessageUseCase,
     ListContactMessagesUseCase,
     UpdateContactMessageStatusUseCase,
-    RolesGuard,
   ],
 })
 export class MessagesModule {}

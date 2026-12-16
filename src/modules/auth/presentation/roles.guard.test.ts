@@ -4,7 +4,7 @@ import type { ExecutionContext } from '@nestjs/common';
 
 import { RolesGuard } from './roles.guard';
 
-describe('SiteSettings RolesGuard', () => {
+describe('auth RolesGuard', () => {
   it('rejects non-admin roles with 403', () => {
     const guard = new RolesGuard();
     const request = { user: { role: 'user' } };

@@ -48,7 +48,6 @@ import {
   UpsertSkillCategoryUseCase,
   UpsertTechnologyUseCase,
 } from './application/use-cases';
-import { RolesGuard } from './presentation/roles.guard';
 import {
   AboutController,
   ContactController,
@@ -107,7 +106,6 @@ import { SiteSettingsController } from './presentation/site-settings.controller'
     UpsertTechnologyUseCase,
     DeleteTechnologyUseCase,
     DryRunContentImporter,
-    RolesGuard,
     PrismaAboutRepository,
     PrismaContactRepository,
     PrismaProjectRepository,
@@ -116,6 +114,6 @@ import { SiteSettingsController } from './presentation/site-settings.controller'
     PrismaTechnologyRepository,
     PrismaSiteSettingsRepository,
   ],
-  exports: [DryRunContentImporter, RolesGuard],
+  exports: [DryRunContentImporter],
 })
 export class ContentModule {}

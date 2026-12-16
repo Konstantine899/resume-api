@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 
 import { parseEnv } from '../../config/env';
 import { AuthModule } from '../auth/auth.module';
-import { RolesGuard } from '../content/presentation/roles.guard';
 import { MediaService } from './application/media.service';
 import { LocalDiskStorage } from './infrastructure/local-disk.storage';
 import { PrismaMediaReferences } from './infrastructure/prisma-media-references';
@@ -41,7 +40,6 @@ import { MediaController } from './presentation/media.controller';
     { provide: MEDIA_PROCESSOR, useClass: SharpMediaProcessor },
     { provide: MEDIA_REFERENCES, useClass: PrismaMediaReferences },
     MediaService,
-    RolesGuard,
   ],
   exports: [MEDIA_STORAGE],
 })
