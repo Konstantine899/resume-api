@@ -408,3 +408,40 @@ describe('media references from technologies and skills (plan §6.5)', () => {
     }
   });
 });
+
+/**
+ * Upload throttler budget: the suites above already spend part of the main
+ * app's `@Throttle({ default: { limit: 30, ttl: 60_000 } })` bucket
+ * (`media.controller.ts`, media SPEC §5), so this test boots its OWN Nest app.
+ * Its in-memory throttler storage starts empty, making the 31-request sequence
+ * deterministic. Tiny SVG uploads skip `sharp`, so 30 uploads stay comfortably
+ * inside the default timeout.
+ */
+describe('POST /media throttle (30 per 60s per IP)', () => {
+  it('answers the 31st consecutive upload from the same client with 429', async () => {
+    const throttleCtx = await bootApp(env);
+    const throttleServer = throttleCtx.app.getHttpServer();
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"/>');
+    try {
+      const statuses: number[] = [];
+      for (let attempt = 1; attempt <= 30; attempt += 1) {
+        const response = await request(throttleServer)
+          .post('/media?kind=icon')
+          .set('authorization', `Bearer ${token}`)
+          .attach('file', svg, { filename: 'icon.svg', contentType: 'image/svg+xml' });
+        statuses.push(response.status);
+      }
+      expect(statuses).toEqual(Array.from({ length: 30 }, () => 201));
+
+      const blocked = await request(throttleServer)
+        .post('/media?kind=icon')
+        .set('authorization', `Bearer ${token}`)
+        .attach('file', svg, { filename: 'icon.svg', contentType: 'image/svg+xml' });
+      expect(blocked.status).toBe(429);
+      expect(blocked.headers['content-type']).toContain('application/problem+json');
+      expect(blocked.body.status).toBe(429);
+    } finally {
+      await throttleCtx.app.close();
+    }
+  });
+});

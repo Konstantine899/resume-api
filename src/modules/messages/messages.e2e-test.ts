@@ -157,7 +157,7 @@ describe('POST /public/contact/messages (anonymous contact form)', () => {
     expect(response.status).toBe(400);
     expect(response.headers['content-type']).toContain('application/problem+json');
     expect(response.body.type).toBe('urn:resume-api:messages.validation');
-    expect(typeof response.body.title).toBe('string');
+    expect(response.body.title).toBe('Bad Request');
     expect(response.body.status).toBe(400);
     expect(typeof response.body.detail).toBe('string');
   });

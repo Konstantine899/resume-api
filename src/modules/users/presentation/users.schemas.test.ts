@@ -61,7 +61,8 @@ describe('parsePreferencesOrThrow', () => {
       const body = (error as BadRequestException).getResponse() as Record<string, unknown>;
       expect(body.tag).toBe(USERS_VALIDATION_TAG);
       expect(body.tag).toBe('users.validation');
-      // Without `error` the RFC 7807 title would stay "Internal Server Error".
+      // The explicit `error` keeps the title stable; the filter would otherwise
+      // fall back to the status phrase ("Bad Request") for a 400.
       expect(body.error).toBe('Bad Request');
       expect(typeof body.message).toBe('string');
     }

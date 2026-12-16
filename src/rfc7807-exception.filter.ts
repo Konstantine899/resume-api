@@ -1,3 +1,5 @@
+import { STATUS_CODES } from 'node:http';
+
 import { ExceptionFilter, Catch, ArgumentsHost, HttpStatus, HttpException } from '@nestjs/common';
 import type { Response, Request } from 'express';
 
@@ -22,7 +24,11 @@ export class Rfc7807ExceptionFilter implements ExceptionFilter {
         const obj = r as Record<string, unknown>;
         if (typeof obj.message === 'string') detail = obj.message;
         if (Array.isArray(obj.message)) detail = (obj.message as string[]).join('; ');
-        if (typeof obj.error === 'string') title = obj.error;
+        if (typeof obj.error === 'string') {
+          title = obj.error;
+        } else {
+          title = STATUS_CODES[status] ?? 'Error';
+        }
         if (typeof obj.tag === 'string') type = 'urn:resume-api:' + obj.tag;
       }
     } else if (exception && typeof exception === 'object') {
