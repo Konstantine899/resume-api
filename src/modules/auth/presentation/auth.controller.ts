@@ -17,7 +17,7 @@ import type { Request, Response } from 'express';
 
 import { LoginUseCase } from '../application/login.use-case';
 import { LogoutUseCase } from '../application/logout.use-case';
-import { MeUseCase } from '../application/me.use-case';
+import { MeUseCase, type MeResult } from '../application/me.use-case';
 import { RefreshUseCase } from '../application/refresh.use-case';
 import { RegisterUseCase } from '../application/register.use-case';
 import { AUTH_CONFIG, type AuthConfig } from '../auth.tokens';
@@ -168,9 +168,9 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Current profile from a valid access token' })
-  @ApiOkResponse({ description: 'id, email, role' })
+  @ApiOkResponse({ description: 'id, email, role, theme, language' })
   @ApiResponse({ status: 401, description: 'Missing, expired or invalid access token' })
-  async me(@Req() req: AuthRequest): Promise<{ id: string; email: string; role: string }> {
+  async me(@Req() req: AuthRequest): Promise<MeResult> {
     if (!req.user) {
       // Defensive: JwtAuthGuard always attaches claims before this runs.
       throw new UnauthorizedException(AUTH_REQUIRED);

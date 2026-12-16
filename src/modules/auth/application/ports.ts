@@ -10,7 +10,13 @@ export interface UserAccountsProvider {
   findCredentialByEmail(
     rawEmail: string,
   ): Promise<{ userId: string; passwordHash: string; role: TokenRole } | null>;
-  findProfileById(id: string): Promise<{ id: string; email: string; role: TokenRole } | null>;
+  findProfileById(id: string): Promise<{
+    id: string;
+    email: string;
+    role: TokenRole;
+    theme: 'light' | 'dark';
+    language: 'en' | 'ru';
+  } | null>;
   createRegisteredUser(
     email: string,
     passwordHash: string,

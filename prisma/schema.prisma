@@ -18,6 +18,18 @@ enum Role {
   USER
 }
 
+/// UI theme preference of an account.
+enum Theme {
+  LIGHT
+  DARK
+}
+
+/// UI language preference of an account.
+enum Language {
+  EN
+  RU
+}
+
 /// Refresh-session lifecycle: active -> used (rotation) / revoked (reuse,
 /// logout, replaced, expired); revoked is terminal.
 enum SessionState {
@@ -42,6 +54,10 @@ model User {
   /// embedded next to the hash, inside the same string.
   passwordHash String
   role         Role     @default(USER)
+  /// UI theme; defaults apply to rows created before the preference existed.
+  theme        Theme    @default(LIGHT)
+  /// UI language of the account.
+  language     Language @default(EN)
   createdAt    DateTime @default(now())
 
   sessions RefreshSession[]

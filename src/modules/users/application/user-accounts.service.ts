@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { UserRole } from '../domain/user';
+import type { UserLanguage, UserRole, UserTheme } from '../domain/user';
 import {
   User,
   UserDomainError,
@@ -16,10 +16,17 @@ export interface UserCredential {
   role: UserRole;
 }
 
+export interface UserPreferences {
+  theme: UserTheme;
+  language: UserLanguage;
+}
+
 export interface UserProfile {
   id: string;
   email: string;
   role: UserRole;
+  theme: UserTheme;
+  language: UserLanguage;
 }
 
 export interface AdminSeedResult {
@@ -55,7 +62,42 @@ export class UserAccountsService {
     if (!user) {
       return null;
     }
-    return { id: user.id, email: user.email, role: user.role };
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      theme: user.theme,
+      language: user.language,
+    };
+  }
+
+  /**
+   * Applies a partial preference update (PATCH semantics) and returns the full
+   * profile after the merge, or `null` when the account does not exist — the
+   * controller maps that to a 401. The row is loaded exactly once per call.
+   * An empty patch is a true no-op: nothing is written, so it can never
+   * re-create a row that was deleted after the read.
+   */
+  async updatePreferences(
+    id: string,
+    input: Partial<UserPreferences>,
+  ): Promise<UserProfile | null> {
+    const user = await this.users.findById(id);
+    if (!user) {
+      return null;
+    }
+    const changed = input.theme !== undefined || input.language !== undefined;
+    user.changePreferences(input);
+    if (changed) {
+      await this.users.save(user);
+    }
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      theme: user.theme,
+      language: user.language,
+    };
   }
 
   /**

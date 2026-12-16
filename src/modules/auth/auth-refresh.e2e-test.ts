@@ -85,6 +85,9 @@ describe('POST /auth/refresh — rotation (SPEC C4)', () => {
       .set('Authorization', `Bearer ${response.body.accessToken as string}`);
     expect(me.status).toBe(200);
     expect(me.body.email).toBe(EMAIL);
+    // E5 defaults survive rotation: the profile carries the preferences.
+    expect(me.body.theme).toBe('light');
+    expect(me.body.language).toBe('en');
   });
 });
 

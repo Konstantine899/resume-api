@@ -76,6 +76,9 @@ describe('POST /auth/register (SPEC C12)', () => {
     expect(me.body.email).toBe(EMAIL);
     expect(me.body.role).toBe('user');
     expect(me.body.id).toBeDefined();
+    // E5 defaults: a freshly registered account is light/en (users SPEC U-I4).
+    expect(me.body.theme).toBe('light');
+    expect(me.body.language).toBe('en');
   });
 
   it('POST /auth/refresh rotates the register cookie', async () => {

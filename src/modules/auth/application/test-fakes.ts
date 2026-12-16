@@ -77,6 +77,8 @@ export interface FakeUserAccount {
   email: string;
   passwordHash: string;
   role: TokenRole;
+  theme?: 'light' | 'dark';
+  language?: 'en' | 'ru';
 }
 
 export class FakeAccounts implements UserAccountsProvider {
@@ -124,7 +126,13 @@ export class FakeAccounts implements UserAccountsProvider {
   async findProfileById(id: string) {
     for (const account of this.accounts.values()) {
       if (account.userId === id) {
-        return { id: account.userId, email: account.email, role: account.role };
+        return {
+          id: account.userId,
+          email: account.email,
+          role: account.role,
+          theme: account.theme ?? 'light',
+          language: account.language ?? 'en',
+        };
       }
     }
     return null;

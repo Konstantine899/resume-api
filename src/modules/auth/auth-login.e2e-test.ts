@@ -121,6 +121,9 @@ describe('GET /auth/me + JwtAuthGuard (SPEC C16)', () => {
     expect(me.body.email).toBe(EMAIL);
     expect(me.body.role).toBe('admin');
     expect(me.body.id).toBeDefined();
+    // E5 defaults: a fresh account is light/en (users SPEC U-I4).
+    expect(me.body.theme).toBe('light');
+    expect(me.body.language).toBe('en');
   });
 });
 
