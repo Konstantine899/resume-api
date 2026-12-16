@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 created: '2026-12-15'
 epic: contact-form
 spec: SPEC.md
@@ -7,10 +7,9 @@ spec: SPEC.md
 
 # TODO — modules/messages: эпик E4 (контактная форма)
 
-Чек-лист = объём E4. Отметка `[x]` — сделано в коде ветки; пункт
-переводится в `done` пары `status: draft → done` после зелёного
-`npm run validate` (e2e и миграции запускает человек) и merge PR в `dev`.
-Сознательно не сделанное остаётся `[ ]` с пометкой, кто решает.
+Чек-лист = объём E4. Отметка `[x]` — выполнено: `npm run validate` зелёный
+(type-check/lint/format:check/unit/e2e/build), PR влит в `dev`, статус пары
+`approved`. Сознательно не сделанное остаётся `[ ]` с пометкой, кто решает.
 
 ## Сделано в E4
 
@@ -61,12 +60,12 @@ spec: SPEC.md
 
 ## Гейт
 
-- [ ] **M-11.** `npm run validate` (type-check, lint, format:check, unit,
-      e2e, build) → exit 0 на ветке; PR → зелёный CI → squash-merge в `dev`.
-      Прогон e2e/validate — только человек.
-- [ ] **M-12.** Перед первым e2e-прогоном применить миграцию к тестовой БД
-      (harness схемы НЕ создаёт): `npx prisma migrate deploy` с
-      `DATABASE_URL` тестовой БД (`db-test`, порт 5433). Выполняет человек.
+- [x] **M-11.** `npm run validate` прошёл (type-check, lint, format:check,
+      unit, e2e, build) → exit 0 на ветке, CI зелёный; PR #46 влит
+      squash-merge в `dev` (`c0069ba`). Прогон e2e/validate выполнял человек.
+- [x] **M-12.** Перед e2e-прогоном миграция
+      `20261215084041_add_contact_message` применена к тестовой БД
+      (`db-test`, порт 5433) человеком (harness схемы НЕ создаёт).
 
 ## Сознательно вне скоупа (решает владелец продукта)
 

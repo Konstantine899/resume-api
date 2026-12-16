@@ -34,17 +34,23 @@ spec: SPEC.md
 - [ ] S-4. **Brute force:** `@nestjs/throttler` глобально (100/мин) + жёстче
       на `/auth/*` (5/мин per IP+login, явный tracker), 6-я попытка → 429. →
       SPEC C3, C15; e2e (6 неудачных логинов).
-- [ ] S-5. **Публичная регистрация:** `POST /auth/register` создаёт юзера
-      `role=user` (200, access в теле + refresh-cookie, 409 на дубль email);
-      CLI-сид `seed:admin` (npm-script) по-прежнему создаёт/обновляет админа
-      из env `ADMIN_EMAIL`/`ADMIN_PASSWORD`. → SPEC C12; unit + e2e.
+- [ ] S-5. **Публичная регистрация (opt-in):** при `ALLOW_REGISTRATION=true`
+      `POST /auth/register` создаёт юзера `role=user` (200, access в теле +
+      refresh-cookie, 409 на дубль email). При `false` (дефолт) маршрут
+      отвечает route-miss-shaped RFC 7807 404 `Cannot <METHOD> <path>`
+      (`application/problem+json`), без `Set-Cookie`, флаг не называется в
+      теле, query string отбрасывается; операция отсутствует в
+      `/openapi.json`. Принятые residual'ы (CONFIG.md): глобальный троттлер
+      матчит маршрут → 429 наблюдаем после глобального лимита. CLI-сид
+      `seed:admin` (npm-script) по-прежнему создаёт/обновляет админа из env
+      `ADMIN_EMAIL`/`ADMIN_PASSWORD`. → SPEC C12; unit + e2e.
 - [ ] S-6. **CORS-allowlist:** origin фронта из `FRONTEND_ORIGIN` +
       `credentials: true`; чужой origin → denied (нет ACAO). → SPEC C11; e2e.
 - [ ] S-7. **Ошибки generic:** 401-тела неотличимы для «нет юзера» и
       «неверный пароль» (C2), generic 401 для refresh (C6/C7); password-reset
       НЕ делаем (out of scope). → e2e + unit.
 - [ ] S-8. Env: zod-схема `ADMIN_EMAIL`, `ADMIN_PASSWORD`,
-      `FRONTEND_ORIGIN`, `COOKIE_PATH` + тесты; `.env.example` + CI-env.
+      `FRONTEND_ORIGIN`, `COOKIE_PATH`, `ALLOW_REGISTRATION` (дефолт `false`) + тесты; `.env.example` + CI-env.
 - [ ] S-9. Модуль `users` (границы §2): агрегат User (роль admin), порт +
       Prisma-реализация, application-фасад для auth, без публичных
       HTTP-эндпоинтов. → `src/modules/users/spec/SPEC.md`.

@@ -62,6 +62,10 @@ pair: TODO.md
   SVG отклоняется; `icon`: SVG после `SafeSvg` или растр ≤512 px.
 - 201: `{ key, width, height, variants: [{ width, key }] }`; для `icon` — `variants: []`.
 - 400 (формат/ширина/svg-policy), 413 (размер), 415 (MIME), 507 (нет места).
+- Переопределение бакета `default` для маршрута:
+  `@Throttle({ default: { limit: 30, ttl: 60_000 } })` — 30/мин вместо
+  глобальных 100/мин (per IP); остальные маршруты сохраняют глобальный лимит.
+  Загрузка admin-only и пакетная для иконок.
 
 ### GET `/media/:key`
 
@@ -70,7 +74,9 @@ pair: TODO.md
   `jpg|jpeg|gif` читаются только как legacy (D10) и новых ключей не создают.
 - MIME — из фактического содержимого, не из расширения.
 - Заголовки: `Cache-Control: public, max-age=31536000, immutable`, `ETag`,
-  `X-Content-Type-Options: nosniff`. Те же заголовки повторяются в `304`.
+  `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: cross-origin`
+  (глобальный helmet в `create-app.ts`, применяется и к `304`). Те же заголовки
+  повторяются в `304`.
 - SVG: повторная валидация `SafeSvg` + `Content-Security-Policy: default-src 'none'; sandbox`.
 - 404 для отсутствующего файла и для ширин вне набора.
 

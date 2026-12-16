@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     name: 'e2e',
     include: ['src/**/*.e2e-test.ts'],
+    // Put back the environment `prepareE2EEnv` mutates after each suite.
+    setupFiles: ['src/test-setup.e2e.ts'],
     environment: 'node',
     fileParallelism: false,
     testTimeout: 30_000,

@@ -19,13 +19,12 @@ import {
 import { collectMediaReferenceKeys } from './infrastructure/media-reference-keys';
 
 const uploadsDir = mkdtempSync(join(tmpdir(), 'resume-media-e2e-'));
-process.env['UPLOADS_DIR'] = uploadsDir;
 
 const PASSWORD = 'e2e-media-password-123';
 const EMAIL = `media-e2e-${randomBytes(6).toString('hex')}@e2e.test`;
 const ABOUT_NAME = `Media E2E ${randomBytes(4).toString('hex')}`;
 
-const env: Env = prepareE2EEnv();
+const env: Env = prepareE2EEnv({ UPLOADS_DIR: uploadsDir });
 let ctx: E2EContext;
 let token: string;
 

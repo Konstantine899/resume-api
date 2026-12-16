@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 created: '2026-12-15'
 epic: contact-form
 pair: TODO.md
