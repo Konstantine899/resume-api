@@ -2,7 +2,7 @@ import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
 
-import { RolesGuard } from '../../content/presentation/roles.guard';
+import { RolesGuard } from './roles.guard';
 import { IS_AUTHENTICATED_KEY } from './authenticated.decorator';
 import { AUTH_REQUIRED, JwtAuthGuard } from './jwt-auth.guard';
 import { IS_PUBLIC_KEY } from './public.decorator';

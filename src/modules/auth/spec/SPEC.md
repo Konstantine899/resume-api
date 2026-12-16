@@ -112,8 +112,10 @@ auth обращается к пользователю ТОЛЬКО через ap
 - password-reset (OPEN-A2) — out of scope; потеря пароля = ручное
   восстановление через БД.
 - Публичные users-read-эндпоинты — отсутствуют.
-- RolesGuard (403 для не-admin) уже подключён на контентных
-  write-эндпоинтах; в JWT заложено поле `role`.
+- `RolesGuard` (403 для не-admin, тег `auth.forbidden`) живёт в этом
+  контексте — `presentation/roles.guard.ts`; он же подключён на админских
+  эндпоинтах `content`, `media` и `messages` (экспорт `AuthModule`).
+  В JWT заложено поле `role`.
 
 ## 3. Слои и зависимости (направление — только кнутрь)
 
@@ -126,7 +128,8 @@ application/      — use-cases login/refresh/logout/me, generic-ошибки,
 infrastructure/   — Prisma-репозиторий сессий, argon2id (OWASP-константы),
                     SHA-256, JWT-issuer, системные часы, throttler-guard.
 presentation/     — контроллер, zod-DTO (defense in depth), cookie-билдер,
-                    Origin-guard, JwtAuthGuard, CORS.
+                    Origin-guard, JwtAuthGuard, RolesGuard (403 для не-admin),
+                    AdminAccessGuard (default-deny), CORS.
 auth.module.ts    — composition root (DI; все constructor-зависимости —
                     явный @Inject/useFactory, т.к. Vitest/esbuild не эмитит
                     design:paramtypes).

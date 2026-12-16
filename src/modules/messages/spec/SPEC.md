@@ -23,7 +23,7 @@ pair: TODO.md
 - Domain не зависит от NestJS, Prisma, HTTP и файловой системы. Порты —
   `domain/ports.ts` (`ContactMessageRepository`); Prisma — только адаптер
   `infrastructure/prisma-contact-message.repository.ts`.
-- Кросс-контекстные зависимости: `auth` (JWT-гард), `content` (`RolesGuard`),
+- Кросс-контекстные зависимости: `auth` (`JwtAuthGuard` + `RolesGuard`),
   глобальный `PrismaModule`. Обратного импорта нет: `auth`/`content` о
   `messages` не знают.
 - Вертикал НЕ владеет: аутентификацией, контентными документами, медиа,

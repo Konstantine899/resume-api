@@ -28,6 +28,7 @@ import { JwtAuthGuard } from './presentation/jwt-auth.guard';
 import { RefreshOriginGuard } from './presentation/origin.guard';
 import { RegisterIpThrottleGuard } from './presentation/register-ip-throttle.guard';
 import { RegistrationGateGuard } from './presentation/registration-gate.guard';
+import { RolesGuard } from './presentation/roles.guard';
 
 /**
  * Composition root of the auth context: ports (domain) are bound to their
@@ -69,10 +70,13 @@ import { RegistrationGateGuard } from './presentation/registration-gate.guard';
     RegistrationGateGuard,
     RegisterIpThrottleGuard,
     JwtAuthGuard,
+    RolesGuard,
   ],
   // JwtAuthGuard is exported for Step 4: content write-endpoints reuse it.
   // ACCESS_TOKEN_ISSUER is exported alongside so the exported guard can be
   // instantiated in consuming modules (Nest resolves guard dependencies).
-  exports: [AdminSeedService, JwtAuthGuard, ACCESS_TOKEN_ISSUER],
+  // RolesGuard has no constructor dependencies, so it needs no extra token
+  // export next to it.
+  exports: [AdminSeedService, JwtAuthGuard, RolesGuard, ACCESS_TOKEN_ISSUER],
 })
 export class AuthModule {}

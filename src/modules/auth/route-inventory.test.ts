@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { AppModule } from '../../app.module';
 import { HealthModule } from '../../health/health.module';
 import { AssetsModule } from '../assets/assets.module';
-import { RolesGuard } from '../content/presentation/roles.guard';
+import { RolesGuard } from './presentation/roles.guard';
 import { ContentModule } from '../content/content.module';
 import { MediaModule } from '../media/media.module';
 import { MessagesModule } from '../messages/messages.module';

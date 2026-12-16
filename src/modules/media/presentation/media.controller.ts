@@ -20,7 +20,7 @@ import type { Request, Response } from 'express';
 
 import { JwtAuthGuard } from '../../auth/presentation/jwt-auth.guard';
 import { Public } from '../../auth/presentation/public.decorator';
-import { RolesGuard } from '../../content/presentation/roles.guard';
+import { RolesGuard } from '../../auth/presentation/roles.guard';
 import { MediaService } from '../application/media.service';
 import type { MediaKind } from '../domain/ports';
 import { sendMedia } from './media-response';

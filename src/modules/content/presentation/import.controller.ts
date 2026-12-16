@@ -10,7 +10,7 @@ import {
 import { z } from 'zod';
 
 import { JwtAuthGuard } from '../../auth/presentation/jwt-auth.guard';
-import { RolesGuard } from './roles.guard';
+import { RolesGuard } from '../../auth/presentation/roles.guard';
 import { DryRunContentImporter } from '../application/use-cases';
 
 export const contentImportBodySchema = z

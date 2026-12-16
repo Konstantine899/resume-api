@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
 
 import { JwtAuthGuard } from '../../auth/presentation/jwt-auth.guard';
-import { RolesGuard } from './roles.guard';
+import { RolesGuard } from '../../auth/presentation/roles.guard';
 import { siteSettingsUpsertSchema } from './content.schemas';
 import { GetSiteSettingsUseCase, UpsertSiteSettingsUseCase } from '../application/use-cases';
 import type { SiteSettingsUpsertCommand } from '../application/commands';

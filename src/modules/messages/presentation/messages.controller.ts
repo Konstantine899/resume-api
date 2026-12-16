@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/c
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { JwtAuthGuard } from '../../auth/presentation/jwt-auth.guard';
-import { RolesGuard } from '../../content/presentation/roles.guard';
+import { RolesGuard } from '../../auth/presentation/roles.guard';
 import {
   ListContactMessagesUseCase,
   UpdateContactMessageStatusUseCase,

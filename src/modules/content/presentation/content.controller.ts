@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 
 import { JwtAuthGuard } from '../../auth/presentation/jwt-auth.guard';
-import { RolesGuard } from './roles.guard';
+import { RolesGuard } from '../../auth/presentation/roles.guard';
 import type {
   AboutContentProps,
   ContactContentProps,
