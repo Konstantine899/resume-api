@@ -30,9 +30,9 @@ export const USERS_VALIDATION_TAG = 'users.validation';
 export function parsePreferencesOrThrow(value: unknown): UpdateUserPreferencesBody {
   const result = updateUserPreferencesSchema.safeParse(value);
   if (!result.success) {
-    // `error: 'Bad Request'` is what turns the RFC 7807 `title` into
-    // "Bad Request" in `Rfc7807ExceptionFilter`; without it the title stays
-    // "Internal Server Error" even though the status is 400.
+    // The explicit `error: 'Bad Request'` keeps the 400 title stable and
+    // self-documenting; when omitted, `Rfc7807ExceptionFilter` falls back to
+    // the status phrase ("Bad Request") from `node:http` `STATUS_CODES`.
     throw new BadRequestException({
       error: 'Bad Request',
       tag: USERS_VALIDATION_TAG,
