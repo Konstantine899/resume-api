@@ -4,6 +4,7 @@ import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { UserRepository } from '../domain/user.repository';
 import { User, UserEmailConflictError } from '../domain/user';
+import { toDbLanguage, toDbTheme, toDomainLanguage, toDomainTheme } from './preference-mapping';
 import { toDbRole, toDomainRole } from './role-mapping';
 
 /** Prisma's unique-constraint violation code. */
@@ -42,6 +43,8 @@ export class PrismaUserRepository implements UserRepository {
           email: user.email,
           passwordHash: user.passwordHash,
           role: toDbRole(user.role),
+          theme: toDbTheme(user.theme),
+          language: toDbLanguage(user.language),
           createdAt: user.createdAt,
         },
       });
@@ -61,11 +64,15 @@ export class PrismaUserRepository implements UserRepository {
         email: user.email,
         passwordHash: user.passwordHash,
         role: toDbRole(user.role),
+        theme: toDbTheme(user.theme),
+        language: toDbLanguage(user.language),
         createdAt: user.createdAt,
       },
       update: {
         passwordHash: user.passwordHash,
         role: toDbRole(user.role),
+        theme: toDbTheme(user.theme),
+        language: toDbLanguage(user.language),
       },
     });
   }
@@ -75,6 +82,8 @@ export class PrismaUserRepository implements UserRepository {
     email: string;
     passwordHash: string;
     role: string;
+    theme: string;
+    language: string;
     createdAt: Date;
   }): User {
     return User.reconstitute({
@@ -82,6 +91,8 @@ export class PrismaUserRepository implements UserRepository {
       email: row.email,
       role: toDomainRole(row.role),
       passwordHash: row.passwordHash,
+      theme: toDomainTheme(row.theme),
+      language: toDomainLanguage(row.language),
       createdAt: row.createdAt,
     });
   }

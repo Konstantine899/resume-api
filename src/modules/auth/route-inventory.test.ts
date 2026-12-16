@@ -12,9 +12,11 @@ import { RolesGuard } from './presentation/roles.guard';
 import { ContentModule } from '../content/content.module';
 import { MediaModule } from '../media/media.module';
 import { MessagesModule } from '../messages/messages.module';
+import { UsersModule } from '../users/users.module';
 import { AuthModule } from './auth.module';
 import { AdminAccessGuard } from './presentation/admin-access.guard';
 import { JwtAuthGuard } from './presentation/jwt-auth.guard';
+import { IS_AUTHENTICATED_KEY } from './presentation/authenticated.decorator';
 import { IS_PUBLIC_KEY } from './presentation/public.decorator';
 
 type ControllerClass = { prototype: object };
@@ -23,6 +25,7 @@ interface RouteRecord {
   method: string;
   path: string;
   public: boolean;
+  authenticated: boolean;
   guards: unknown[];
 }
 
@@ -49,6 +52,7 @@ function collectRoutes(controller: ControllerClass): RouteRecord[] {
   // Mirror AdminAccessGuard's getAllAndOverride([handler, class]) semantics:
   // public/guards can be declared on the handler or on the controller class.
   const classPublic = Reflect.getMetadata(IS_PUBLIC_KEY, controller) === true;
+  const classAuthenticated = Reflect.getMetadata(IS_AUTHENTICATED_KEY, controller) === true;
   const classGuards =
     (Reflect.getMetadata(GUARDS_METADATA, controller) as unknown[] | undefined) ?? [];
 
@@ -66,12 +70,14 @@ function collectRoutes(controller: ControllerClass): RouteRecord[] {
     }
     const methodPath = Reflect.getMetadata(PATH_METADATA, handler);
     const handlerPublic = Reflect.getMetadata(IS_PUBLIC_KEY, handler) === true;
+    const handlerAuthenticated = Reflect.getMetadata(IS_AUTHENTICATED_KEY, handler) === true;
     const handlerGuards =
       (Reflect.getMetadata(GUARDS_METADATA, handler) as unknown[] | undefined) ?? [];
     routes.push({
       method: methodName(method),
       path: joinPath(controllerPath, methodPath),
       public: classPublic || handlerPublic,
+      authenticated: classAuthenticated || handlerAuthenticated,
       guards: [...classGuards, ...handlerGuards],
     });
   }
@@ -103,13 +109,14 @@ function collectModuleTree(moduleClass: object, seen = new Set<object>()): objec
   return modules;
 }
 
-/** The six feature modules that are expected to own controllers. */
+/** The seven feature modules that are expected to own controllers. */
 const MODULES = [
   ContentModule,
   AuthModule,
   AssetsModule,
   MediaModule,
   MessagesModule,
+  UsersModule,
   HealthModule,
 ];
 
@@ -259,5 +266,15 @@ describe('route inventory', () => {
     for (const route of assetsRoutes) {
       expect(route.public).toBe(false);
     }
+  });
+
+  it('marks PATCH users/me/preferences as @Authenticated() for any role', () => {
+    const route = ALL_ROUTES.find((entry) => routeKey(entry) === 'PATCH users/me/preferences');
+    expect(route).toBeDefined();
+    expect(route?.public).toBe(false);
+    expect(route?.authenticated).toBe(true);
+    // Authentication is the global AdminAccessGuard's job: no route-level
+    // JwtAuthGuard/RolesGuard (which would pull AuthModule into UsersModule).
+    expect(route?.guards).toEqual([]);
   });
 });

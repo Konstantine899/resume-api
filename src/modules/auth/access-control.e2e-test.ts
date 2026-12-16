@@ -194,6 +194,9 @@ describe('default-deny anonymous access', () => {
     const me = await request(server()).get('/auth/me').set('authorization', `Bearer ${userToken}`);
     expect(me.status).toBe(200);
     expect(me.body.role).toBe('user');
+    // E5 defaults on a fixture created without explicit preferences.
+    expect(me.body.theme).toBe('light');
+    expect(me.body.language).toBe('en');
 
     const forbidden = await request(server())
       .get('/about')

@@ -6,6 +6,18 @@ export type UserRole = 'admin' | 'user';
 export const ADMIN_ROLE: UserRole = 'admin';
 export const USER_ROLE: UserRole = 'user';
 
+/** UI theme preference: `light` or `dark` (no `system` value). */
+export type UserTheme = 'light' | 'dark';
+
+/** UI language preference of the account. */
+export type UserLanguage = 'en' | 'ru';
+
+export const DEFAULT_THEME: UserTheme = 'light';
+export const DEFAULT_LANGUAGE: UserLanguage = 'en';
+
+const THEMES: readonly UserTheme[] = ['light', 'dark'];
+const LANGUAGES: readonly UserLanguage[] = ['en', 'ru'];
+
 const LOOSE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL_LENGTH = 254;
 const ARGON2ID_PHC_PREFIX = '$argon2id$';
@@ -15,6 +27,8 @@ export interface UserProps {
   email: string;
   role: UserRole;
   passwordHash: string;
+  theme: UserTheme;
+  language: UserLanguage;
   createdAt: Date;
 }
 
@@ -41,7 +55,8 @@ export class UserEmailConflictError extends Error {
  * Invariants:
  *  U-I1 — email is normalized (trim + lowercase), non-empty and valid;
  *  U-I2 — the role is `admin` (seeded) or `user` (public registration);
- *  U-I3 — the password hash is an argon2id PHC string (params live inside it).
+ *  U-I3 — the password hash is an argon2id PHC string (params live inside it);
+ *  U-I4 — the theme is `light` or `dark` and the language is `en` or `ru`.
  */
 export class User {
   private readonly props: UserProps;
@@ -61,6 +76,20 @@ export class User {
     }
   }
 
+  /** U-I4: the theme is one of `light | dark`. */
+  static assertTheme(theme: UserTheme): void {
+    if (!THEMES.includes(theme)) {
+      throw new UserDomainError('U-I4: invalid theme');
+    }
+  }
+
+  /** U-I4: the language is one of `en | ru`. */
+  static assertLanguage(language: UserLanguage): void {
+    if (!LANGUAGES.includes(language)) {
+      throw new UserDomainError('U-I4: invalid language');
+    }
+  }
+
   /** Creates the seeded administrator account (`role: admin`). */
   static createAdmin(input: { email: string; passwordHash: string; id?: string }): User {
     const email = User.normalizeEmail(input.email);
@@ -70,6 +99,8 @@ export class User {
       email,
       role: ADMIN_ROLE,
       passwordHash: input.passwordHash,
+      theme: DEFAULT_THEME,
+      language: DEFAULT_LANGUAGE,
       createdAt: new Date(),
     });
   }
@@ -83,6 +114,8 @@ export class User {
       email,
       role: USER_ROLE,
       passwordHash: input.passwordHash,
+      theme: DEFAULT_THEME,
+      language: DEFAULT_LANGUAGE,
       createdAt: new Date(),
     });
   }
@@ -90,6 +123,8 @@ export class User {
   /** Re-hydrates a stored row, re-checking every invariant. */
   static reconstitute(props: UserProps): User {
     User.assertEmail(props.email);
+    User.assertTheme(props.theme);
+    User.assertLanguage(props.language);
     return new User(props);
   }
 
@@ -109,6 +144,14 @@ export class User {
     return this.props.passwordHash;
   }
 
+  get theme(): UserTheme {
+    return this.props.theme;
+  }
+
+  get language(): UserLanguage {
+    return this.props.language;
+  }
+
   get createdAt(): Date {
     return this.props.createdAt;
   }
@@ -117,6 +160,27 @@ export class User {
   changePassword(passwordHash: string): void {
     this.validatePasswordHash(passwordHash);
     this.props.passwordHash = passwordHash;
+  }
+
+  /**
+   * Updates the UI preferences atomically: every provided field is validated
+   * BEFORE any assignment, so a mixed patch such as
+   * `{ theme: 'dark', language: 'de' }` throws without changing `theme`.
+   * The sibling keeps its current value when omitted.
+   */
+  changePreferences(input: { theme?: UserTheme; language?: UserLanguage }): void {
+    if (input.theme !== undefined) {
+      User.assertTheme(input.theme);
+    }
+    if (input.language !== undefined) {
+      User.assertLanguage(input.language);
+    }
+    if (input.theme !== undefined) {
+      this.props.theme = input.theme;
+    }
+    if (input.language !== undefined) {
+      this.props.language = input.language;
+    }
   }
 
   private validatePasswordHash(hash: string): void {
