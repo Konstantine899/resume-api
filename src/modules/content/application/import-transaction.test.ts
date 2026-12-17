@@ -52,6 +52,7 @@ const validJob = () => ({
 interface Fakes {
   importer: DryRunContentImporter;
   runInTransaction: ReturnType<typeof vi.fn>;
+  invalidateContent: ReturnType<typeof vi.fn>;
   upsertAbout: { execute: ReturnType<typeof vi.fn> };
   createProject: { execute: ReturnType<typeof vi.fn> };
   createJob: { execute: ReturnType<typeof vi.fn> };
@@ -98,6 +99,9 @@ function buildImporter(overrides: { runner?: ContentTransactionRunner } = {}): F
   const createProject = { execute: vi.fn().mockResolvedValue(undefined) };
   const createJob = { execute: vi.fn().mockResolvedValue(undefined) };
 
+  const invalidateContent = vi.fn();
+  const cache = { invalidateContent };
+
   const importer = new DryRunContentImporter(
     aboutRepo,
     contactRepo,
@@ -114,9 +118,10 @@ function buildImporter(overrides: { runner?: ContentTransactionRunner } = {}): F
     { execute: vi.fn() } as unknown as UpdateJobUseCase,
     { execute: vi.fn() } as unknown as UpsertTechnologyUseCase,
     runner,
+    cache,
   );
 
-  return { importer, runInTransaction, upsertAbout, createProject, createJob };
+  return { importer, runInTransaction, invalidateContent, upsertAbout, createProject, createJob };
 }
 
 describe('DryRunContentImporter transaction runner', () => {
@@ -193,5 +198,54 @@ describe('DryRunContentImporter transaction runner', () => {
     expect(result.counts.about).toBe(1);
     expect(result.newCounts.about).toBe(1);
     expect(result.new).toBe(1);
+  });
+
+  it('does not invalidate the content cache on a dry run', async () => {
+    const { importer, invalidateContent } = buildImporter();
+    const result = await importer.execute({ dump: { about: validAbout }, dryRun: true });
+    expect(result.dryRun).toBe(true);
+    expect(invalidateContent).not.toHaveBeenCalled();
+  });
+
+  it('does not invalidate the content cache when the payload fails validation', async () => {
+    const { importer, invalidateContent } = buildImporter();
+    const result = await importer.execute({ dump: { about: { fullName: 42 } }, dryRun: false });
+    expect(result.applied).toBe(false);
+    expect(result.errorCount).toBeGreaterThan(0);
+    expect(invalidateContent).not.toHaveBeenCalled();
+  });
+
+  it('invalidates the content cache once after the transaction commits', async () => {
+    const events: string[] = [];
+    const runInTransaction = vi.fn(async (work: () => Promise<unknown>) => {
+      const value = await work();
+      events.push('commit');
+      return value;
+    });
+    const { importer, invalidateContent } = buildImporter({
+      runner: { runInTransaction } as unknown as ContentTransactionRunner,
+    });
+    invalidateContent.mockImplementation(() => {
+      events.push('invalidate');
+    });
+
+    const result = await importer.execute({
+      dump: { about: validAbout, projects: [validProject('One')] },
+      dryRun: false,
+    });
+
+    expect(result.applied).toBe(true);
+    expect(invalidateContent).toHaveBeenCalledOnce();
+    expect(events).toEqual(['commit', 'invalidate']);
+  });
+
+  it('does not invalidate the content cache when the transaction fails', async () => {
+    const runner = {
+      runInTransaction: vi.fn().mockRejectedValue(new Error('tx failed')),
+    } as unknown as ContentTransactionRunner;
+    const { importer, invalidateContent } = buildImporter({ runner });
+    const result = await importer.execute({ dump: { about: validAbout }, dryRun: false });
+    expect(result.applied).toBe(false);
+    expect(invalidateContent).not.toHaveBeenCalled();
   });
 });

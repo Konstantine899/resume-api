@@ -7,3 +7,12 @@
 export interface ContentTransactionRunner {
   runInTransaction<T>(work: () => Promise<T>): Promise<T>;
 }
+
+/**
+ * Application-level port: drops the cached anonymous read models after a
+ * content write has committed. The local content module never imports the
+ * cache adapter; the composition root binds this token to `CACHE_STORE`.
+ */
+export interface ContentCacheInvalidator {
+  invalidateContent(): void;
+}

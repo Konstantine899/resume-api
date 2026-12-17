@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Response } from 'express';
 
 import { IS_PUBLIC_KEY } from '../../auth/presentation/public.decorator';
+import type { CacheStore } from '../../cache-sync/domain/ports';
+import { InMemoryCacheStore } from '../../cache-sync/infrastructure/in-memory-cache.store';
 import {
   AboutContent,
   ContactContent,
@@ -106,15 +108,32 @@ function executeStub<T>(result: unknown): T {
   return { execute: async () => result } as unknown as T;
 }
 
-function createController(options?: {
-  about?: unknown;
-  contact?: unknown;
-  projects?: unknown[];
-  skills?: unknown[];
-  jobs?: unknown[];
-  technologies?: unknown[];
-  siteSettings?: unknown;
-}): PublicContentController {
+interface SpyUseCase<T> {
+  useCase: T;
+  execute: ReturnType<typeof vi.fn>;
+}
+
+function spyUseCase<T>(result: unknown): SpyUseCase<T> {
+  const execute = vi.fn(async () => result);
+  return { useCase: { execute } as unknown as T, execute };
+}
+
+function newCache(): CacheStore {
+  return new InMemoryCacheStore({ ttlMs: 30_000, maxEntries: 64 });
+}
+
+function createController(
+  options?: {
+    about?: unknown;
+    contact?: unknown;
+    projects?: unknown[];
+    skills?: unknown[];
+    jobs?: unknown[];
+    technologies?: unknown[];
+    siteSettings?: unknown;
+  },
+  cache: CacheStore = newCache(),
+): PublicContentController {
   return new PublicContentController(
     executeStub<GetAboutUseCase>(options?.about ?? null),
     executeStub<GetContactUseCase>(options?.contact ?? null),
@@ -123,6 +142,7 @@ function createController(options?: {
     executeStub<ListJobsUseCase>(options?.jobs ?? []),
     executeStub<ListTechnologiesUseCase>(options?.technologies ?? []),
     executeStub<GetSiteSettingsUseCase>(options?.siteSettings ?? null),
+    cache,
   );
 }
 
@@ -285,5 +305,177 @@ describe('PublicContentController', () => {
     expect(contact.ended()).toBe(true);
     expect(siteSettings.statuses).toContain(204);
     expect(siteSettings.ended()).toBe(true);
+  });
+
+  it('serves a cached hit without running the use case again', async () => {
+    const cache = newCache();
+    const about = spyUseCase<GetAboutUseCase>(AboutContent.reconstitute(aboutProps));
+    const controller = new PublicContentController(
+      about.useCase,
+      executeStub<GetContactUseCase>(null),
+      executeStub<ListProjectsUseCase>([]),
+      executeStub<ListSkillCategoriesUseCase>([]),
+      executeStub<ListJobsUseCase>([]),
+      executeStub<ListTechnologiesUseCase>([]),
+      executeStub<GetSiteSettingsUseCase>(null),
+      cache,
+    );
+
+    const first = createResponse();
+    const second = createResponse();
+    await controller.about(first.response);
+    await controller.about(second.response);
+
+    expect(about.execute).toHaveBeenCalledOnce();
+    expect(second.jsonBody()).toEqual(first.jsonBody());
+    expect(second.statuses).toContain(200);
+    expect(second.headers['Cache-Control']).toBe('public, max-age=0, must-revalidate');
+    expect(second.headers['Last-Modified']).toBe(aboutProps.updatedAt.toUTCString());
+    expect(cache.stats('content').entries).toBe(1);
+  });
+
+  it('replays a cached 204 for a missing singleton', async () => {
+    const cache = newCache();
+    const siteSettings = spyUseCase<GetSiteSettingsUseCase>(null);
+    const controller = new PublicContentController(
+      executeStub<GetAboutUseCase>(null),
+      executeStub<GetContactUseCase>(null),
+      executeStub<ListProjectsUseCase>([]),
+      executeStub<ListSkillCategoriesUseCase>([]),
+      executeStub<ListJobsUseCase>([]),
+      executeStub<ListTechnologiesUseCase>([]),
+      siteSettings.useCase,
+      cache,
+    );
+
+    const first = createResponse();
+    const second = createResponse();
+    await controller.siteSettings(first.response);
+    await controller.siteSettings(second.response);
+
+    expect(siteSettings.execute).toHaveBeenCalledOnce();
+    for (const fake of [first, second]) {
+      expect(fake.statuses).toContain(204);
+      expect(fake.ended()).toBe(true);
+      expect(fake.jsonBody()).toBeUndefined();
+      expect(fake.headers['Cache-Control']).toBeUndefined();
+      expect(fake.headers['Last-Modified']).toBeUndefined();
+    }
+  });
+
+  it('replays a cached empty collection as 200 [] without Last-Modified', async () => {
+    const cache = newCache();
+    const projects = spyUseCase<ListProjectsUseCase>([]);
+    const controller = new PublicContentController(
+      executeStub<GetAboutUseCase>(null),
+      executeStub<GetContactUseCase>(null),
+      projects.useCase,
+      executeStub<ListSkillCategoriesUseCase>([]),
+      executeStub<ListJobsUseCase>([]),
+      executeStub<ListTechnologiesUseCase>([]),
+      executeStub<GetSiteSettingsUseCase>(null),
+      cache,
+    );
+
+    const first = createResponse();
+    const second = createResponse();
+    await controller.projects(first.response);
+    await controller.projects(second.response);
+
+    expect(projects.execute).toHaveBeenCalledOnce();
+    for (const fake of [first, second]) {
+      expect(fake.jsonBody()).toEqual([]);
+      expect(fake.statuses).toContain(200);
+      expect(fake.headers['Cache-Control']).toBe('public, max-age=0, must-revalidate');
+      expect(fake.headers['Last-Modified']).toBeUndefined();
+    }
+  });
+
+  it('ignores a write that races the load (stale generation is not cached)', async () => {
+    const cache = newCache();
+    const about = spyUseCase<GetAboutUseCase>(undefined);
+    about.execute.mockImplementation(async () => {
+      // A write invalidates between the generation snapshot and the set.
+      cache.invalidate('content');
+      return AboutContent.reconstitute(aboutProps);
+    });
+    const controller = new PublicContentController(
+      about.useCase,
+      executeStub<GetContactUseCase>(null),
+      executeStub<ListProjectsUseCase>([]),
+      executeStub<ListSkillCategoriesUseCase>([]),
+      executeStub<ListJobsUseCase>([]),
+      executeStub<ListTechnologiesUseCase>([]),
+      executeStub<GetSiteSettingsUseCase>(null),
+      cache,
+    );
+
+    const first = createResponse();
+    await controller.about(first.response);
+
+    expect(cache.stats('content').entries).toBe(0);
+    expect(first.statuses).toContain(200);
+
+    about.execute.mockImplementation(async () => AboutContent.reconstitute(aboutProps));
+    const second = createResponse();
+    await controller.about(second.response);
+
+    expect(about.execute).toHaveBeenCalledTimes(2);
+    expect(cache.stats('content').entries).toBe(1);
+  });
+
+  it('does not cache a failed load and recovers on the next request', async () => {
+    const cache = newCache();
+    const about = spyUseCase<GetAboutUseCase>(undefined);
+    about.execute.mockRejectedValueOnce(new Error('database unavailable'));
+    const controller = new PublicContentController(
+      about.useCase,
+      executeStub<GetContactUseCase>(null),
+      executeStub<ListProjectsUseCase>([]),
+      executeStub<ListSkillCategoriesUseCase>([]),
+      executeStub<ListJobsUseCase>([]),
+      executeStub<ListTechnologiesUseCase>([]),
+      executeStub<GetSiteSettingsUseCase>(null),
+      cache,
+    );
+
+    const failing = createResponse();
+    await expect(controller.about(failing.response)).rejects.toThrow('database unavailable');
+    expect(cache.stats('content').entries).toBe(0);
+    expect(failing.jsonBody()).toBeUndefined();
+
+    about.execute.mockImplementation(async () => AboutContent.reconstitute(aboutProps));
+    const recovered = createResponse();
+    await controller.about(recovered.response);
+
+    expect(recovered.statuses).toContain(200);
+    expect(cache.stats('content').entries).toBe(1);
+  });
+
+  it('caches each public route under its own fixed key', async () => {
+    const cache = newCache();
+    const controller = createController(
+      {
+        about: AboutContent.reconstitute(aboutProps),
+        contact: ContactContent.reconstitute(contactProps),
+        projects: [Project.reconstitute(projectProps)],
+        skills: [SkillCategory.reconstitute(skillProps)],
+        jobs: [Job.reconstitute(jobProps)],
+        technologies: [Technology.reconstitute(technologyProps)],
+        siteSettings: SiteSettings.reconstitute(siteSettingsProps),
+      },
+      cache,
+    );
+
+    const responses = HANDLERS.map(() => createResponse());
+    await controller.about(responses[0].response);
+    await controller.contact(responses[1].response);
+    await controller.projects(responses[2].response);
+    await controller.skills(responses[3].response);
+    await controller.jobs(responses[4].response);
+    await controller.technologies(responses[5].response);
+    await controller.siteSettings(responses[6].response);
+
+    expect(cache.stats('content').entries).toBe(7);
   });
 });

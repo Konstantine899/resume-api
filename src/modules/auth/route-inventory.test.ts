@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { AppModule } from '../../app.module';
 import { HealthModule } from '../../health/health.module';
 import { AssetsModule } from '../assets/assets.module';
+import { CacheSyncModule } from '../cache-sync/cache-sync.module';
 import { RolesGuard } from './presentation/roles.guard';
 import { ContentModule } from '../content/content.module';
 import { MediaModule } from '../media/media.module';
@@ -118,6 +119,7 @@ const MODULES = [
   MessagesModule,
   UsersModule,
   HealthModule,
+  CacheSyncModule,
 ];
 
 const APP_MODULES = collectModuleTree(AppModule);
@@ -277,4 +279,17 @@ describe('route inventory', () => {
     // JwtAuthGuard/RolesGuard (which would pull AuthModule into UsersModule).
     expect(route?.guards).toEqual([]);
   });
+
+  it.each(['GET health/detailed', 'GET metrics'])(
+    'keeps %s non-public, unmarked and free of route-level guards',
+    (key) => {
+      const route = ALL_ROUTES.find((entry) => routeKey(entry) === key);
+      expect(route).toBeDefined();
+      expect(route?.public).toBe(false);
+      expect(route?.authenticated).toBe(false);
+      // Admin-only via the global default-deny AdminAccessGuard (no @Public,
+      // no @Authenticated, no route guards).
+      expect(route?.guards).toEqual([]);
+    },
+  );
 });

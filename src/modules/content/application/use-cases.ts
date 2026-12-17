@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Inject, Injectable } from '@nestjs/common';
 import { legacyImportSchema, type LegacyImportPayload } from './import-schemas';
-import type { ContentTransactionRunner } from './ports';
+import type { ContentCacheInvalidator, ContentTransactionRunner } from './ports';
 
 import {
   AboutContent,
@@ -37,6 +37,7 @@ import type {
 import {
   ABOUT_REPOSITORY,
   CONTACT_REPOSITORY,
+  CONTENT_CACHE_INVALIDATOR,
   CONTENT_TRANSACTION_RUNNER,
   JOB_REPOSITORY,
   PROJECT_REPOSITORY,
@@ -55,12 +56,16 @@ export class GetAboutUseCase {
 
 @Injectable()
 export class UpsertAboutUseCase {
-  constructor(@Inject(ABOUT_REPOSITORY) private readonly repo: AboutRepository) {}
+  constructor(
+    @Inject(ABOUT_REPOSITORY) private readonly repo: AboutRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: AboutUpsertCommand): Promise<AboutUpsertResult> {
     const existing = await this.repo.get();
     if (!existing) {
       const created = AboutContent.create(cmd as never);
       await this.repo.save(created);
+      this.cache.invalidateContent();
       return { content: created, replacedMediaKey: null };
     }
 
@@ -85,6 +90,9 @@ export class UpsertAboutUseCase {
 
     existing.update(cmd);
     await this.repo.save(existing);
+
+    // Only after the concurrent check and the write succeeded.
+    this.cache.invalidateContent();
 
     let replacedMediaKey: string | null = null;
     const nextPortrait = existing.portrait;
@@ -112,16 +120,21 @@ export class GetContactUseCase {
 
 @Injectable()
 export class UpsertContactUseCase {
-  constructor(@Inject(CONTACT_REPOSITORY) private readonly repo: ContactRepository) {}
+  constructor(
+    @Inject(CONTACT_REPOSITORY) private readonly repo: ContactRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: ContactUpsertCommand): Promise<ContactContent> {
     const existing = await this.repo.get();
     if (!existing) {
       const created = ContactContent.create(cmd as never);
       await this.repo.save(created);
+      this.cache.invalidateContent();
       return created;
     }
     existing.update(cmd);
     await this.repo.save(existing);
+    this.cache.invalidateContent();
     return existing;
   }
 }
@@ -136,17 +149,24 @@ export class GetSiteSettingsUseCase {
 
 @Injectable()
 export class UpsertSiteSettingsUseCase {
-  constructor(@Inject(SITE_SETTINGS_REPOSITORY) private readonly repo: SiteSettingsRepository) {}
+  constructor(
+    @Inject(SITE_SETTINGS_REPOSITORY) private readonly repo: SiteSettingsRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: SiteSettingsUpsertCommand): Promise<SiteSettings> {
     const existing = await this.repo.get();
     if (!existing) {
       const created = SiteSettings.create({ resumeUrl: cmd.resumeUrl });
       await this.repo.save(created);
+      this.cache.invalidateContent();
       return created;
     }
+    // A command without `resumeUrl` writes nothing, so the cached document is
+    // left untouched.
     if (cmd.resumeUrl !== undefined) {
       existing.update({ resumeUrl: cmd.resumeUrl });
       await this.repo.save(existing);
+      this.cache.invalidateContent();
     }
     return existing;
   }
@@ -172,31 +192,43 @@ export class GetProjectUseCase {
 
 @Injectable()
 export class CreateProjectUseCase {
-  constructor(@Inject(PROJECT_REPOSITORY) private readonly repo: ProjectRepository) {}
+  constructor(
+    @Inject(PROJECT_REPOSITORY) private readonly repo: ProjectRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: ProjectCreateCommand): Promise<Project> {
     const entity = Project.create(cmd);
     await this.repo.save(entity);
+    this.cache.invalidateContent();
     return entity;
   }
 }
 
 @Injectable()
 export class UpdateProjectUseCase {
-  constructor(@Inject(PROJECT_REPOSITORY) private readonly repo: ProjectRepository) {}
+  constructor(
+    @Inject(PROJECT_REPOSITORY) private readonly repo: ProjectRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: ProjectUpdateCommand): Promise<Project> {
     const existing = await this.repo.findById(cmd.id);
     if (!existing) throw new ContentNotFoundError('Project not found');
     existing.update(cmd);
     await this.repo.save(existing);
+    this.cache.invalidateContent();
     return existing;
   }
 }
 
 @Injectable()
 export class DeleteProjectUseCase {
-  constructor(@Inject(PROJECT_REPOSITORY) private readonly repo: ProjectRepository) {}
+  constructor(
+    @Inject(PROJECT_REPOSITORY) private readonly repo: ProjectRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(id: string): Promise<void> {
     await this.repo.delete(id);
+    this.cache.invalidateContent();
   }
 }
 
@@ -210,25 +242,34 @@ export class ListSkillCategoriesUseCase {
 
 @Injectable()
 export class UpsertSkillCategoryUseCase {
-  constructor(@Inject(SKILL_CATEGORY_REPOSITORY) private readonly repo: SkillCategoryRepository) {}
+  constructor(
+    @Inject(SKILL_CATEGORY_REPOSITORY) private readonly repo: SkillCategoryRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: SkillCategoryUpsertCommand): Promise<SkillCategory> {
     const existing = await this.repo.findByCategory(cmd.category);
     if (!existing) {
       const created = SkillCategory.create(cmd as never);
       await this.repo.save(created);
+      this.cache.invalidateContent();
       return created;
     }
     existing.update(cmd);
     await this.repo.save(existing);
+    this.cache.invalidateContent();
     return existing;
   }
 }
 
 @Injectable()
 export class DeleteSkillCategoryUseCase {
-  constructor(@Inject(SKILL_CATEGORY_REPOSITORY) private readonly repo: SkillCategoryRepository) {}
+  constructor(
+    @Inject(SKILL_CATEGORY_REPOSITORY) private readonly repo: SkillCategoryRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(category: string): Promise<void> {
     await this.repo.delete(category);
+    this.cache.invalidateContent();
   }
 }
 
@@ -252,31 +293,43 @@ export class GetJobUseCase {
 
 @Injectable()
 export class CreateJobUseCase {
-  constructor(@Inject(JOB_REPOSITORY) private readonly repo: JobRepository) {}
+  constructor(
+    @Inject(JOB_REPOSITORY) private readonly repo: JobRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: JobCreateCommand): Promise<Job> {
     const entity = Job.create(cmd);
     await this.repo.save(entity);
+    this.cache.invalidateContent();
     return entity;
   }
 }
 
 @Injectable()
 export class UpdateJobUseCase {
-  constructor(@Inject(JOB_REPOSITORY) private readonly repo: JobRepository) {}
+  constructor(
+    @Inject(JOB_REPOSITORY) private readonly repo: JobRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: JobUpdateCommand): Promise<Job> {
     const existing = await this.repo.findById(cmd.id);
     if (!existing) throw new ContentNotFoundError('Job not found');
     existing.update(cmd);
     await this.repo.save(existing);
+    this.cache.invalidateContent();
     return existing;
   }
 }
 
 @Injectable()
 export class DeleteJobUseCase {
-  constructor(@Inject(JOB_REPOSITORY) private readonly repo: JobRepository) {}
+  constructor(
+    @Inject(JOB_REPOSITORY) private readonly repo: JobRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(id: string): Promise<void> {
     await this.repo.delete(id);
+    this.cache.invalidateContent();
   }
 }
 
@@ -290,26 +343,35 @@ export class ListTechnologiesUseCase {
 
 @Injectable()
 export class UpsertTechnologyUseCase {
-  constructor(@Inject(TECHNOLOGY_REPOSITORY) private readonly repo: TechnologyRepository) {}
+  constructor(
+    @Inject(TECHNOLOGY_REPOSITORY) private readonly repo: TechnologyRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(cmd: TechnologyUpsertCommand): Promise<Technology> {
     const existing = await this.repo.findByKey(cmd.key);
     if (!existing) {
       const created = Technology.create(cmd as never);
       await this.repo.save(created);
+      this.cache.invalidateContent();
       return created;
     }
     // Technology has no update method; replace by recreating
     const replaced = Technology.create(cmd);
     await this.repo.save(replaced);
+    this.cache.invalidateContent();
     return replaced;
   }
 }
 
 @Injectable()
 export class DeleteTechnologyUseCase {
-  constructor(@Inject(TECHNOLOGY_REPOSITORY) private readonly repo: TechnologyRepository) {}
+  constructor(
+    @Inject(TECHNOLOGY_REPOSITORY) private readonly repo: TechnologyRepository,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
+  ) {}
   async execute(key: string): Promise<void> {
     await this.repo.delete(key);
+    this.cache.invalidateContent();
   }
 }
 
@@ -386,6 +448,7 @@ export class DryRunContentImporter {
     private readonly upsertTechnology: UpsertTechnologyUseCase,
     @Inject(CONTENT_TRANSACTION_RUNNER)
     private readonly txRunner: ContentTransactionRunner,
+    @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
   ) {}
 
   async execute(payload: unknown, dryRunOverride?: boolean): Promise<ImportResult> {
@@ -669,6 +732,9 @@ export class DryRunContentImporter {
       };
 
       await this.txRunner.runInTransaction(applyWork);
+      // Inner use cases invalidate pre-commit; one post-commit flush closes the
+      // window where a concurrent reader could re-cache the pre-commit state.
+      this.cache.invalidateContent();
     } catch (e) {
       const err = { path: '(apply)', message: (e as Error).message };
       return this.makeResult(

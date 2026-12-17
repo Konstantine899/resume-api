@@ -44,9 +44,10 @@
 - Anonymous read routes: `GET /public/{about,contact,projects,skills,jobs,technologies,site-settings}`
   and `GET /media/:key`. Every other route (admin GETs, `POST/PUT/PATCH/DELETE`,
   and `/assets/*`) stays behind the default-deny `AdminAccessGuard`.
-- `/public/*` singletons answer `204` when not configured; collections answer
-  `200 []`. Success responses set `Cache-Control: public, max-age=0, must-revalidate`
-  and `Last-Modified` from the content timestamp (omitted for empty collections).
+- `/public/*` singletons answer `204` with an empty body and no `Cache-Control`
+  or `Last-Modified` when not configured; collections answer `200 []`. `200`
+  JSON responses set `Cache-Control: public, max-age=0, must-revalidate` and
+  `Last-Modified` from the content timestamp (omitted for empty collections).
 - Media is served `public, max-age=31536000, immutable` with a strong `ETag`
   (and `304` on `If-None-Match`). Uploaded keys are content-addressed and must be
   treated as immutable. `GET /media/:key` is public; `POST`/`DELETE /media/:key`
@@ -58,3 +59,20 @@
   compression level.
 - `/assets/*` is served only to authenticated admins; it is not a public mirror
   of the content API.
+
+## Cache and metrics (admin-only)
+
+- Public content is cached in-process under one namespace `content`: TTL 30 s,
+  max 64 entries, LRU eviction, generation-based invalidation. Every successful
+  content mutation invalidates the whole namespace; media is not cached in the
+  process (immutable keys + `ETag`).
+- `GET /health/detailed` and `GET /metrics` are admin-only through the global
+  default-deny `AdminAccessGuard` (no `@Public`, no `@Authenticated`, no route
+  guards): anonymous → 401, `role: user` → 403. Both answer
+  `Cache-Control: no-store` for an admin; `/health/detailed` always answers 200
+  with `status: ok | error`, `/metrics` is Prometheus text 0.0.4.
+- No new environment variables: TTL/max are module constants. The cache and
+  metrics are per-process (single replica), so invalidation/counters are not
+  shared across replicas.
+- The reverse proxy must not expose `/health/detailed` or `/metrics`
+  anonymously.
