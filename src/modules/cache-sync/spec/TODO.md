@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 created: '2026-12-17'
 epic: cache-sync
 spec: SPEC.md
@@ -48,11 +48,13 @@ E2E-прогон, `npm run validate` и слияние PR — гейты чел�
 
 ## Гейт (решает человек)
 
-- [ ] **H-1. E2E-прогон:** `npm run test:e2e` против `db-test` (порт 5433)
-      зелёный (включая новые `cache-sync` и дополненный `access-control`).
-- [ ] **H-2. Полный pipeline:** `npm run validate` зелёный на ветке.
-- [ ] **H-3. PR/слияние:** PR в `dev` создан и влит; после слияния
-      `status` переводится в итоговый.
+- [x] **H-1. E2E-прогон:** `npm run test:e2e` против `db-test` (порт 5433)
+      зелёный: 20 файлов / 134 теста (2026-12-17), включая новые
+      `cache-sync` и дополненный `access-control`.
+- [x] **H-2. Полный pipeline:** `npm run validate` зелёный на ветке
+      (CI/validate на PR #51).
+- [x] **H-3. PR/слияние:** PR #51 влит в `dev` squash-коммитом `f46efa3`
+      (ветка удалена); `status` переведён в итоговый.
 
 ## Вне скоупа
 
