@@ -1,0 +1,5 @@
+export const CACHE_STORE = Symbol('CACHE_STORE');
+export const METRICS_REGISTRY = Symbol('METRICS_REGISTRY');
+export const DATABASE_HEALTH_PROBE = Symbol('DATABASE_HEALTH_PROBE');
+export const UPLOADS_HEALTH_PROBE = Symbol('UPLOADS_HEALTH_PROBE');
+export const PROCESS_METRICS = Symbol('PROCESS_METRICS');

@@ -15,12 +15,14 @@ npm start                   # http://localhost:3000
 
 ## Endpoints
 
-| Route               | Meaning                                                                             |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `GET /health/live`  | Liveness: the process answers. No versions, no environment.                         |
-| `GET /health/ready` | Readiness: Prisma pings the database with `SELECT 1`; `503` when it is unreachable. |
-| `GET /docs`         | Swagger UI — only when `SWAGGER_ENABLED=true` **and** `NODE_ENV != production`.     |
-| `GET /openapi.json` | OpenAPI document — same gating as `/docs`.                                          |
+| Route                  | Meaning                                                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `GET /health/live`     | Liveness: the process answers. No versions, no environment.                                                      |
+| `GET /health/ready`    | Readiness: Prisma pings the database with `SELECT 1`; `503` when it is unreachable.                              |
+| `GET /health/detailed` | Admin-only report: dependency statuses (`ok`/`error`), cache stats, uptime, app info. `Cache-Control: no-store`. |
+| `GET /metrics`         | Admin-only Prometheus text (0.0.4): build info, cache and process series. `Cache-Control: no-store`.             |
+| `GET /docs`            | Swagger UI — only when `SWAGGER_ENABLED=true` **and** `NODE_ENV != production`.                                  |
+| `GET /openapi.json`    | OpenAPI document — same gating as `/docs`.                                                                       |
 
 ### Public API (unauthenticated)
 

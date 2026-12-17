@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 
 import { AuthModule } from '../auth/auth.module';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { CACHE_STORE } from '../cache-sync/cache-sync.tokens';
+import { CacheSyncModule } from '../cache-sync/cache-sync.module';
+import type { CacheStore } from '../cache-sync/domain/ports';
 import {
   PrismaAboutRepository,
   PrismaContactRepository,
@@ -14,6 +17,7 @@ import {
 import {
   ABOUT_REPOSITORY,
   CONTACT_REPOSITORY,
+  CONTENT_CACHE_INVALIDATOR,
   CONTENT_TRANSACTION_RUNNER,
   JOB_REPOSITORY,
   PROJECT_REPOSITORY,
@@ -21,6 +25,7 @@ import {
   SKILL_CATEGORY_REPOSITORY,
   TECHNOLOGY_REPOSITORY,
 } from './content.tokens';
+import type { ContentCacheInvalidator } from './application/ports';
 import { PrismaTransactionRunner } from './infrastructure/prisma-transaction.runner';
 import { ContentPrismaClient } from './infrastructure/content-prisma-client';
 import {
@@ -61,7 +66,7 @@ import { PublicContentController } from './presentation/public-content.controlle
 import { SiteSettingsController } from './presentation/site-settings.controller';
 
 @Module({
-  imports: [PrismaModule, AuthModule],
+  imports: [PrismaModule, AuthModule, CacheSyncModule],
   controllers: [
     AboutController,
     ContactController,
@@ -82,6 +87,14 @@ import { SiteSettingsController } from './presentation/site-settings.controller'
     { provide: TECHNOLOGY_REPOSITORY, useClass: PrismaTechnologyRepository },
     { provide: SITE_SETTINGS_REPOSITORY, useClass: PrismaSiteSettingsRepository },
     { provide: CONTENT_TRANSACTION_RUNNER, useClass: PrismaTransactionRunner },
+    {
+      // Cache-sync owns the store; content only asks for a namespace flush.
+      provide: CONTENT_CACHE_INVALIDATOR,
+      useFactory: (store: CacheStore): ContentCacheInvalidator => ({
+        invalidateContent: () => store.invalidate('content'),
+      }),
+      inject: [CACHE_STORE],
+    },
     ContentPrismaClient,
     GetAboutUseCase,
     UpsertAboutUseCase,

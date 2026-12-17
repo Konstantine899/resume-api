@@ -15,6 +15,7 @@ import { AdminAccessGuard } from './modules/auth/presentation/admin-access.guard
 import { AuthModule } from './modules/auth/auth.module';
 import { ContentModule } from './modules/content/content.module';
 import { AssetsModule } from './modules/assets/assets.module';
+import { CacheSyncModule } from './modules/cache-sync/cache-sync.module';
 import { MediaModule } from './modules/media/media.module';
 import { MessagesModule } from './modules/messages/messages.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -29,6 +30,7 @@ import { PrismaModule } from './prisma/prisma.module';
     MediaModule,
     MessagesModule,
     HealthModule,
+    CacheSyncModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: Rfc7807ExceptionFilter },

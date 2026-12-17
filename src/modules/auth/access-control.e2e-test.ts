@@ -81,6 +81,8 @@ const DATA_ROUTES: AnonymousRoute[] = [
   { method: 'get', path: '/technologies' },
   { method: 'get', path: '/site/settings' },
   { method: 'get', path: '/assets/x' },
+  { method: 'get', path: '/health/detailed' },
+  { method: 'get', path: '/metrics' },
   { method: 'post', path: '/content/import' },
 ];
 
