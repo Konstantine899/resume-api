@@ -237,7 +237,7 @@ describe('public content cache invalidation (end-to-end)', () => {
       const deleted = await request(server())
         .delete(`/projects/${projectId}`)
         .set('authorization', `Bearer ${adminToken}`);
-      expect(deleted.status).toBe(200);
+      expect(deleted.status).toBe(204);
       createdProjectId = undefined;
     }
   });

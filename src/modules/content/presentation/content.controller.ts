@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Put,
@@ -89,9 +91,11 @@ export class AboutController {
     private readonly getAbout: GetAboutUseCase,
     private readonly upsertAbout: UpsertAboutUseCase,
   ) {}
-  @Get() async get(): Promise<AboutContentProps | null> {
+  @Get() async get(@Res() res: Response): Promise<void> {
     const result = await this.getAbout.execute();
-    return result ? result.toProps() : null;
+    // A bare `null` return would be sent as an empty body by Nest; write the
+    // JSON literal `null` explicitly so clients always receive valid JSON.
+    res.status(HttpStatus.OK).json(result ? result.toProps() : null);
   }
   @Put()
   @UseGuards(...GUARDS)
@@ -114,9 +118,9 @@ export class ContactController {
     private readonly getContact: GetContactUseCase,
     private readonly upsertContact: UpsertContactUseCase,
   ) {}
-  @Get() async get(): Promise<ContactContentProps | null> {
+  @Get() async get(@Res() res: Response): Promise<void> {
     const result = await this.getContact.execute();
-    return result ? result.toProps() : null;
+    res.status(HttpStatus.OK).json(result ? result.toProps() : null);
   }
   @Put() @UseGuards(...GUARDS) async upsert(@Body() body: unknown): Promise<ContactContentProps> {
     const cmd: ContactUpsertCommand = parseOrThrow<ContactUpsertCommand>(contactUpsertSchema, body);
@@ -156,7 +160,10 @@ export class ProjectController {
     const item = await this.update.execute(cmd);
     return item.toProps();
   }
-  @Delete(':id') @UseGuards(...GUARDS) removeOne(@Param('id') id: string) {
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(...GUARDS)
+  removeOne(@Param('id') id: string) {
     return this.remove.execute(id);
   }
 }
@@ -180,7 +187,10 @@ export class SkillController {
     const item = await this.upsert.execute(cmd);
     return item.toProps();
   }
-  @Delete(':category') @UseGuards(...GUARDS) removeOne(@Param('category') category: string) {
+  @Delete(':category')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(...GUARDS)
+  removeOne(@Param('category') category: string) {
     return this.remove.execute(category);
   }
 }
@@ -216,7 +226,10 @@ export class JobController {
     const item = await this.update.execute(cmd);
     return item.toProps();
   }
-  @Delete(':id') @UseGuards(...GUARDS) removeOne(@Param('id') id: string) {
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(...GUARDS)
+  removeOne(@Param('id') id: string) {
     return this.remove.execute(id);
   }
 }
@@ -240,7 +253,10 @@ export class TechnologyController {
     const item = await this.upsert.execute(cmd);
     return item.toProps();
   }
-  @Delete(':key') @UseGuards(...GUARDS) removeOne(@Param('key') key: string) {
+  @Delete(':key')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(...GUARDS)
+  removeOne(@Param('key') key: string) {
     return this.remove.execute(key);
   }
 }

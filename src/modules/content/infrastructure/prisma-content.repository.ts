@@ -12,6 +12,8 @@ import {
   SiteSettings,
 } from '../domain/aggregates';
 import { ContentPrismaClient } from './content-prisma-client';
+import { Prisma } from '../../../generated/prisma/client';
+import { ContentNotFoundError } from '../application/errors';
 import type {
   AboutRepository,
   ContactRepository,
@@ -57,6 +59,21 @@ function toRecordLocalized(value: unknown): Record<string, LocalizedText> {
     }
   }
   return out;
+}
+
+/** Prisma's "record to delete/update does not exist" code (P2025). */
+const RECORD_NOT_FOUND = 'P2025';
+
+/**
+ * A pre-checked `findBy*` followed by `delete` is not atomic: a concurrent
+ * delete makes Prisma throw P2025. Map it to the application 404 error so the
+ * lost race answers 404 instead of 500.
+ */
+function rethrowNotFound(error: unknown, message: string): never {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === RECORD_NOT_FOUND) {
+    throw new ContentNotFoundError(message);
+  }
+  throw error;
 }
 
 @Injectable()
@@ -224,7 +241,11 @@ export class PrismaProjectRepository implements ProjectRepository {
     });
   }
   async delete(id: string): Promise<void> {
-    await this.db.client().project.delete({ where: { id } });
+    try {
+      await this.db.client().project.delete({ where: { id } });
+    } catch (error) {
+      rethrowNotFound(error, 'Project not found');
+    }
   }
 }
 
@@ -272,7 +293,11 @@ export class PrismaSkillCategoryRepository implements SkillCategoryRepository {
     });
   }
   async delete(category: string): Promise<void> {
-    await this.db.client().skillCategory.delete({ where: { category } });
+    try {
+      await this.db.client().skillCategory.delete({ where: { category } });
+    } catch (error) {
+      rethrowNotFound(error, 'Skill category not found');
+    }
   }
 }
 
@@ -350,7 +375,11 @@ export class PrismaJobRepository implements JobRepository {
     });
   }
   async delete(id: string): Promise<void> {
-    await this.db.client().job.delete({ where: { id } });
+    try {
+      await this.db.client().job.delete({ where: { id } });
+    } catch (error) {
+      rethrowNotFound(error, 'Job not found');
+    }
   }
 }
 
@@ -393,7 +422,11 @@ export class PrismaTechnologyRepository implements TechnologyRepository {
     });
   }
   async delete(key: string): Promise<void> {
-    await this.db.client().technology.delete({ where: { key } });
+    try {
+      await this.db.client().technology.delete({ where: { key } });
+    } catch (error) {
+      rethrowNotFound(error, 'Technology not found');
+    }
   }
 }
 

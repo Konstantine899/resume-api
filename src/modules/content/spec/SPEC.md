@@ -1,75 +1,121 @@
 ---
 status: approved
-epic: about-admin-sections
+epic: admin-content-write
 created: '2026-11-01'
-spec: 1
+updated: '2026-12-23'
+spec: 2
+pair: TODO.md
 ---
 
-# SPEC — modules/content (backend-контракт `stack`, эпик `about-admin-sections`)
+# SPEC — modules/content (админский CRUD и публичный read-model, эпик E3)
 
-> Единственная истина backend-части эпика `about-admin-sections`.
-> Статусы: `draft` → `approved` → `done`. Источник: vault
-> `about-admin-sections-refactor.md` rev.2. Исторические эпики пары
-> (`about-only-cache-sync`, SiteSettings) сохранены в git — их контракты
-> здесь не дублируются. Companion: [TODO.md](./TODO.md). Язык: русский.
+> Единственная копия backend-контракта вертикала `content` после эпика E3
+> «Админка пишет в сервер». Исторические контракты (`about-admin-sections`
+> / `stack`, SiteSettings) сохранены в git. Companion: [TODO.md](./TODO.md).
+> Язык: русский.
 
-## Цель
+## 1. Границы вертикала
 
-PUT/GET `/about` learns the optional `stack` field end-to-end: Zod →
-aggregate → Prisma `Json?` → repository/DTO → ответ. Контракт
-additive/optional: старые документы читаются и пишутся без миграции данных.
+- Слои DDD: `domain` (агрегаты и порты, без NestJS/HTTP/Prisma),
+  `application` (use cases, команды, порты, ошибки), `infrastructure`
+  (Prisma-адаптеры, транзакции), `presentation` (HTTP, zod-схемы, DTO).
+- `domain` не импортирует Prisma/NestJS/HTTP. Маппинг ошибок Prisma —
+  только в `infrastructure/prisma-content.repository.ts`.
+- Ошибки: RFC 7807 (`application/problem+json`). Zod-валидация тела →
+  400 `urn:resume-api:content.validation`; доменная ошибка
+  (`ContentDomainError`) → 400; `ContentNotFoundError` → 404;
+  `AboutConflictError` → 409 с `conflicts`.
 
-## Решения
+## 2. Админский CRUD (аутентификация + admin)
 
-- **B-1 — `aboutUpsertSchema` += `stack`**: `z.array(slugKey).min(0).
-max(20).optional()`; `slugKey` = тот же slug-regex, что у
-  `technologyUpsertSchema.key`. Схема остаётся `.strict()` — новые поля
-  вводятся ТОЛЬКО additive.
-- **B-2 — порядок деплоя (дыра C5)**: `.strict()` означает, что старый
-  backend отклонит запрос со `stack`. Релиз строго **backend → frontend**
-  (WU-1 до WU-2..5); деплой frontend-раньше backend запрещён.
-- **B-3 — Prisma**: `AboutContent.stack Json?` + `npx prisma migrate
-dev` (additive, без backfill — expand-and-contract); никогда
-  `prisma db push` на shared/production.
-- **B-4 — aggregate**: `domain/aggregates.ts` += `stack` (getter +
-  applyUpdate, по образцу `portrait`).
-- **B-5 — репозиторий/DTO-адаптер (дыра C4)**: маппинг `Json? → DTO` в
-  infrastructure; отсутствие поля в БД → `undefined` в DTO (не `[]`).
-- **B-6 — e2e**: happy-path GET/PUT round-trip `stack` (порядок
-  сохраняется), отказ не-slug ключа и `length > 20` (400, RFC 7807),
-  документ без поля → legacy-совместимость (поле отсутствует в ответе),
-  `stack: []` сохраняется как `[]`.
-- **B-7 — 409 не меняется**: `expectedUpdatedAt`-контракт и форма
-  конфликта существующие; новая UX-стратегия конфликта (вердикт OPEN-5)
-  живёт на фронте и backend не трогает.
+### 2.1 Синглтоны `GET/PUT /about`, `GET/PUT /contact`
 
-## Контракт (наблюдаемое поведение)
+- `GET /about` и `GET /contact` без сохранённого документа отвечают
+  `200` с JSON-литералом `null` (не `204` и не пустое тело).
+- `PUT /about` без `fullName` при создании → 400 (доменная ошибка
+  `About.fullName invalid`, не 500). При создании из частичного тела
+  дефолты: `descriptions: []`, `stats: {}`, `ctaLabel: null`,
+  `portrait`/`statLabels`/`stack` отсутствуют (`undefined`).
+- `PUT /contact` без `email` при создании → 400 (`Contact.email required`).
+  При создании из частичного тела дефолты: `texts: {}`, `formTexts: {}`,
+  `socialLinks: {}`.
+- `PUT` частичный: отсутствующее поле сохраняет текущее значение;
+  `portrait: null` очищает портрет; `expectedUpdatedAt` в `PUT /about` —
+  оптимистичная блокировка (несовпадение → 409, документ не меняется).
+- `PUT /site/settings` и `GET /site/settings` — админские, ответ
+  `{ resumeUrl: string | null }`; отсутствие `resumeUrl` в теле ничего не
+  пишет.
 
-- PUT `/about` со `stack: ['react']` → 200, документ содержит поле.
-- PUT без `stack` → 200, существующее значение сохраняется как
-  отсутствие (additive-семантика полного replace: поле отсутствует =
-  `undefined`, не очистка — проверить фактическую full-replace-семантику
-  и зафиксировать в тесте).
-- Не-slug / >20 элементов → 400 RFC 7807, состояние не изменилось.
-- GET legacy-документа → payload без `stack` (фронт резолвит fallback).
+### 2.2 Коллекции
 
-## Критерии готовности
+- `POST /projects`, `POST /jobs` → 201; `PUT /:id` — частичное обновление;
+  неизвестный id → 404.
+- `DELETE` любого контента (`/projects/:id`, `/jobs/:id`,
+  `/skills/:category`, `/technologies/:key`) → `204` с пустым телом;
+  повторный/несуществующий ресурс → 404 RFC 7807.
+- Гонка между предварительным `findBy*` и удалением: Prisma `P2025`
+  маппится инфраструктурным адаптером в `ContentNotFoundError` (404), а не 500.
+- `PUT /skills` принимает `SkillTechnology`: `name`, `iconSvg`,
+  опциональные `invertInDark`, `iconFilter`, `techKey` (slug),
+  `invertInDarkOverride`; дубликаты имён технологий → 400.
+- `PUT /technologies`: `key` обязателен (slug). `url` (http(s) URL или
+  базовый media-key) обязателен только при **создании** новой технологии:
+  отсутствие `url` при создании → доменная ошибка 400 (не 500 и не запись
+  без url). При обновлении существующей технологии `url` опционален —
+  отсутствие сохраняет текущий `url`. `invertInDark` при merge
+  сохраняется, если не передан; очистка через `null` не входит в контракт
+  (не согласована).
 
-- [ ] `aboutUpsertSchema`: optional `stack`, slug-regex, кап 20;
-      `.strict()` сохранён (тесты на отказ не-slug и >20).
-- [ ] Prisma-миграция `stack Json?` применена локально;
-      `npm run prisma:generate` после правки schema.
-- [ ] Aggregate + репозиторий/DTO: поле проходит round-trip, отсутствие →
-      `undefined` (тесты).
-- [ ] e2e: happy-path, 400 на не-slug/>20, legacy без поля, `stack: []`
-      round-trip.
-- [ ] `npm run validate` backend (type-check + lint + format:check + test + test:e2e + build) зелёный. (У backend НЕТ `check:spec` — гейт
-      спек существует только во frontend-сканере.)
-- [ ] Порядок релиза задокументирован в PR (backend до frontend).
+### 2.3 Nullable-поля и дефолты
 
-## Вне скоупа
+- `Project.category`, `Project.status`, `Project.metrics` допускают
+  `null` при создании и в `PUT /projects/:id`; `null` нормализуется в
+  отсутствие поля (`undefined`) в ответе и БД (`NULL`).
+- `About.portrait` допускает `null` (очистка).
+- Создание About/Contact из частичного тела заполняет безопасные дефолты
+  (см. §2.1), а не падает 500.
 
-- Frontend-контракт и UI — пары `entities/AboutContent` и
-  `features/AdminAbout`.
-- `PROFILE_STACK`/`SkillsCode` — не трогаются.
-- Изменение 409-протокола, SiteSettings, media-очистка — не трогаются.
+## 3. Публичный read-model (`/public/*`)
+
+- Публичные ответы валидируются strict-схемами
+  (`public-content.schema.ts`): лишний ключ запрещён; админские поля
+  (`updatedAt`, `createdAt`, `expectedUpdatedAt`, внутренние id синглтонов)
+  никогда не отдаются; условные поля отсутствуют при `undefined`.
+- `/public/about` и `/public/contact` без документа отвечают `204` с
+  пустым телом (в отличие от админских `GET /about` и `GET /contact`,
+  которые отвечают `200 null`).
+- **Админ-онли поля `SkillTechnology`**: `techKey` и
+  `invertInDarkOverride` — административные поля и **не отдаются** в
+  `/public/skills`. `publicSkillTechnologySchema` — strict-объект только с
+  `name`, `iconSvg`, `invertInDark?`, `iconFilter?`; наличие `techKey` или
+  `invertInDarkOverride` в публичном объекте отклоняется схемой, а
+  `mapSkillCategory` их явно не переносит.
+- Публичный контракт `/public/skills` не расширяется (никаких новых
+  полей); `techKey`/`invertInDarkOverride` доступны только через
+  админские `GET /skills` и `PUT /skills`.
+
+## 4. Критерии готовности (наблюдаемые исходы)
+
+- [x] `PUT /technologies` обновляет существующую запись без `url`,
+      сохраняя текущий `url`; создание без `url` → 400 доменной ошибкой.
+- [x] Prisma `P2025` в delete-адаптерах маппится в `ContentNotFoundError`
+      (unit-тест адаптера; прочие ошибки Prisma пробрасываются как есть).
+- [x] `GET /about` и `GET /contact` без документа → `200` JSON `null`.
+- [x] Частичные `PUT` (About/Contact/Project/Job/Skills/Technologies) и
+      merge технологий; nullable `Project.category/status/metrics` и
+      `About.portrait`; дефолты при создании About/Contact.
+- [x] `SkillTechnology.techKey` и `invertInDarkOverride` закреплены как
+      админские поля и отсутствуют в `/public/skills` (strict-схема +
+      mapper-тесты).
+- [x] Unit-тесты схем/домена/use cases/адаптера обновлены и зелёные
+      (`npm test`).
+- [ ] E2E round-trip (`GET /skills` и `GET /technologies` после `PUT`
+      подтверждают сохранение JSON-полей и merge) — запуск `npm run test:e2e`
+      на human gate.
+- [ ] `npm run validate` — на human gate (требует PostgreSQL).
+
+## 5. Вне скоупа
+
+- `invertInDark: null` (очистка флага технологии) — не согласована.
+- Расширение публичного контракта `/public/skills`.
+- Frontend-контракт и UI; миграции данных.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  aboutUpsertSchema,
   contactUpsertSchema,
   isSafeHref,
   jobCreateSchema,
@@ -183,6 +184,13 @@ describe('technologyUpsertSchema.url (http(s) URL or base media key)', () => {
     ).toBe(false);
   });
 
+  it('treats url as optional in the request schema (domain enforces it on create)', () => {
+    expect(technologyUpsertSchema.safeParse({ key: 'react' }).success).toBe(true);
+    expect(
+      technologyUpsertSchema.safeParse({ key: 'react', url: 'javascript:alert(1)' }).success,
+    ).toBe(false);
+  });
+
   it('trims surrounding whitespace before validating', () => {
     expect(parseTechnologyUrl(`  ${BASE_SVG_KEY}  `).success).toBe(true);
     expect(parseTechnologyUrl('  https://example.com/icon.svg  ').success).toBe(true);
@@ -236,5 +244,87 @@ describe('regression: project/job/social link rules are unchanged', () => {
     expect(parseHref('javascript:alert(1)').success).toBe(false);
     expect(parseHref('data:text/html,x').success).toBe(false);
     expect(parseHref('//evil.example').success).toBe(false);
+  });
+});
+
+describe('PUT /contact body stays flat (no {v, content} envelope)', () => {
+  it('rejects an envelope body via .strict()', () => {
+    expect(
+      contactUpsertSchema.safeParse({
+        v: 1,
+        content: { email: 'jane@example.com' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects any unknown top-level property', () => {
+    expect(contactUpsertSchema.safeParse({ email: 'jane@example.com', extra: true }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('nullable optional fields', () => {
+  it.each([null, 'web'])('projectCreateSchema accepts category=%s', (category) => {
+    expect(projectCreateSchema.safeParse({ ...projectInput, category }).success).toBe(true);
+  });
+
+  it('projectCreateSchema accepts nullable status and metrics', () => {
+    expect(
+      projectCreateSchema.safeParse({ ...projectInput, status: null, metrics: null }).success,
+    ).toBe(true);
+  });
+
+  it('projectUpdateSchema accepts nullable category/status/metrics', () => {
+    expect(
+      projectUpdateSchema.safeParse({ category: null, status: null, metrics: null }).success,
+    ).toBe(true);
+  });
+
+  it('aboutUpsertSchema accepts portrait: null', () => {
+    expect(aboutUpsertSchema.safeParse({ portrait: null }).success).toBe(true);
+  });
+});
+
+describe('skill technology optional fields', () => {
+  const base = {
+    category: 'frontend',
+    categoryName: 'Frontend',
+  };
+
+  it('accepts techKey and invertInDarkOverride', () => {
+    const parsed = skillCategoryUpsertSchema.safeParse({
+      ...base,
+      technologies: [
+        {
+          name: 'React',
+          iconSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+          techKey: 'react',
+          invertInDarkOverride: true,
+        },
+      ],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.technologies[0]).toMatchObject({
+        techKey: 'react',
+        invertInDarkOverride: true,
+      });
+    }
+  });
+
+  it('rejects an invalid techKey slug', () => {
+    expect(
+      skillCategoryUpsertSchema.safeParse({
+        ...base,
+        technologies: [
+          {
+            name: 'React',
+            iconSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+            techKey: 'React JS',
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
 });

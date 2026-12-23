@@ -69,6 +69,32 @@ function server() {
   return ctx!.app.getHttpServer();
 }
 
+const MISSING_UUID = '00000000-0000-4000-8000-000000000000';
+
+/**
+ * Every admin content mutation. Supertest binds the server address on
+ * dispatch, so each builder constructs its request lazily.
+ */
+function adminMutations(): Array<() => request.Test> {
+  return [
+    () => request(server()).post('/projects').send({}),
+    () => request(server()).put(`/projects/${MISSING_UUID}`).send({}),
+    () => request(server()).delete(`/projects/${MISSING_UUID}`),
+    () => request(server()).put('/skills').send({}),
+    () => request(server()).delete('/skills/missing-category'),
+    () => request(server()).post('/jobs').send({}),
+    () => request(server()).put(`/jobs/${MISSING_UUID}`).send({}),
+    () => request(server()).delete(`/jobs/${MISSING_UUID}`),
+    () => request(server()).put('/technologies').send({}),
+    () => request(server()).delete('/technologies/missing-key'),
+    () => request(server()).put('/about').send({}),
+    () => request(server()).put('/contact').send({}),
+    () => request(server()).put('/site/settings').send({}),
+    () => request(server()).post('/content/import').send({}),
+    () => request(server()).patch(`/contact/messages/${MISSING_UUID}`).send({}),
+  ];
+}
+
 type AnonymousRoute = { method: 'get' | 'post'; path: string };
 
 // Admin routes: these are NOT the `/public/*` read model, so they stay guarded.
@@ -129,12 +155,7 @@ describe('default-deny anonymous access', () => {
   it('rejects anonymous admin mutations with 401', async () => {
     // Build each request lazily: supertest binds the server address on dispatch,
     // so eager construction in an array leaves later requests with a null address.
-    const mutations = [
-      () => request(server()).post('/projects').send({}),
-      () => request(server()).put('/contact').send({}),
-      () => request(server()).put('/site/settings').send({}),
-      () => request(server()).delete('/projects/00000000-0000-0000-0000-000000000000'),
-    ];
+    const mutations = adminMutations();
 
     for (const mutation of mutations) {
       const response = await mutation();
@@ -145,13 +166,14 @@ describe('default-deny anonymous access', () => {
   });
 
   it('rejects a role: user token on admin mutations with 403', async () => {
-    const forbidden = await request(server())
-      .put('/contact')
-      .set('authorization', `Bearer ${userToken}`)
-      .send({});
-    expect(forbidden.status).toBe(403);
-    expect(forbidden.headers['content-type']).toContain('application/problem+json');
-    expect(forbidden.body.type).toBe('urn:resume-api:auth.forbidden');
+    const mutations = adminMutations();
+
+    for (const mutation of mutations) {
+      const response = await mutation().set('authorization', `Bearer ${userToken}`);
+      expect(response.status).toBe(403);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.body.type).toBe('urn:resume-api:auth.forbidden');
+    }
   });
 
   it('serves media anonymously (missing key is 404, not 401)', async () => {
@@ -160,9 +182,11 @@ describe('default-deny anonymous access', () => {
     expect(response.headers['content-type']).toContain('application/problem+json');
   });
 
-  it('allows an admin token to read content', async () => {
+  it('allows an admin token to read content (JSON object or JSON null)', async () => {
     const response = await request(server()).get('/about').set('authorization', `Bearer ${token}`);
     expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('application/json');
+    expect(response.body === null || typeof response.body === 'object').toBe(true);
   });
 
   it('serializes admin content as plain props objects (no aggregate `props` wrapper)', async () => {
