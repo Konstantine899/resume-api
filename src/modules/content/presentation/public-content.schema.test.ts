@@ -106,6 +106,32 @@ describe('public content schemas', () => {
     expect(publicJobSchema.safeParse({ ...job, startDate: 'not-a-date' }).success).toBe(false);
   });
 
+  it('rejects admin-only techKey/invertInDarkOverride in the public skills schema', () => {
+    const withAdminFields = {
+      ...skill,
+      technologies: [
+        {
+          ...skill.technologies[0],
+          techKey: 'react',
+          invertInDarkOverride: true,
+        },
+      ],
+    };
+    expect(publicSkillCategorySchema.safeParse(withAdminFields).success).toBe(false);
+    expect(
+      publicSkillCategorySchema.safeParse({
+        ...skill,
+        technologies: [{ ...skill.technologies[0], techKey: 'react' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      publicSkillCategorySchema.safeParse({
+        ...skill,
+        technologies: [{ ...skill.technologies[0], invertInDarkOverride: false }],
+      }).success,
+    ).toBe(false);
+  });
+
   it('can be converted to an OpenAPI 3.0 JSON Schema (zod capability check)', () => {
     const jsonSchema = z.toJSONSchema(publicAboutSchema, { target: 'openapi-3.0' });
     expect(jsonSchema).toBeTypeOf('object');

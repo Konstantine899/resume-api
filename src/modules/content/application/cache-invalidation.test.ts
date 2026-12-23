@@ -204,6 +204,7 @@ describe('content write use cases invalidate the content cache', () => {
 
     const deleteCache = fakeInvalidator();
     const deleteRepo = {
+      findById: vi.fn().mockResolvedValue(Project.reconstitute(projectProps)),
       delete: vi.fn().mockResolvedValue(undefined),
     } as unknown as ProjectRepository;
     await new DeleteProjectUseCase(deleteRepo, deleteCache).execute(projectProps.id);
@@ -237,6 +238,7 @@ describe('content write use cases invalidate the content cache', () => {
 
     const deleteCache = fakeInvalidator();
     const deleteRepo = {
+      findByCategory: vi.fn().mockResolvedValue(SkillCategory.reconstitute(skillProps)),
       delete: vi.fn().mockResolvedValue(undefined),
     } as unknown as SkillCategoryRepository;
     await new DeleteSkillCategoryUseCase(deleteRepo, deleteCache).execute('frontend');
@@ -287,6 +289,7 @@ describe('content write use cases invalidate the content cache', () => {
 
     const deleteCache = fakeInvalidator();
     const deleteRepo = {
+      findById: vi.fn().mockResolvedValue(Job.reconstitute(jobProps)),
       delete: vi.fn().mockResolvedValue(undefined),
     } as unknown as JobRepository;
     await new DeleteJobUseCase(deleteRepo, deleteCache).execute(jobProps.id);
@@ -318,6 +321,7 @@ describe('content write use cases invalidate the content cache', () => {
 
     const deleteCache = fakeInvalidator();
     const deleteRepo = {
+      findByKey: vi.fn().mockResolvedValue(Technology.reconstitute(technologyProps)),
       delete: vi.fn().mockResolvedValue(undefined),
     } as unknown as TechnologyRepository;
     await new DeleteTechnologyUseCase(deleteRepo, deleteCache).execute('react');

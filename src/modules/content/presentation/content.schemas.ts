@@ -23,7 +23,7 @@ export const aboutUpsertSchema = z
     stats: z.record(z.string().trim().min(1).max(48), localizedTextSchema).optional(),
     statLabels: z.record(z.string().trim().min(1).max(48), localizedTextSchema).optional(),
     ctaLabel: localizedTextSchema.nullable().optional(),
-    portrait: z.string().trim().min(1).max(260).optional(),
+    portrait: z.string().trim().min(1).max(260).nullable().optional(),
     stack: z
       .array(
         z
@@ -94,11 +94,11 @@ export const projectCreateSchema = z
     techIcons: z.array(z.string().trim().min(1).max(40)).max(20),
     link: safeUrlSchema('link').nullable().optional(),
     image: z.string().trim().min(1).max(260),
-    category: z.string().trim().max(48).optional(),
-    status: z.string().trim().max(48).optional(),
+    category: z.string().trim().max(48).nullable().optional(),
+    status: z.string().trim().max(48).nullable().optional(),
     featured: z.boolean().default(false),
     role: z.object({ en: z.string().trim().max(200), ru: z.string().trim().max(200) }).optional(),
-    metrics: z.array(z.string().trim().max(40)).max(10).optional(),
+    metrics: z.array(z.string().trim().max(40)).max(10).nullable().optional(),
     year: z.number().int().min(2000).max(2100).optional(),
   })
   .strict();
@@ -112,14 +112,14 @@ export const projectUpdateSchema = z
     techIcons: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
     link: safeUrlSchema('link').nullable().optional(),
     image: z.string().trim().min(1).max(260).optional(),
-    category: z.string().trim().max(48).optional(),
-    status: z.string().trim().max(48).optional(),
+    category: z.string().trim().max(48).nullable().optional(),
+    status: z.string().trim().max(48).nullable().optional(),
     featured: z.boolean().optional(),
     role: z
       .object({ en: z.string().trim().max(200), ru: z.string().trim().max(200) })
       .nullable()
       .optional(),
-    metrics: z.array(z.string().trim().max(40)).max(10).optional(),
+    metrics: z.array(z.string().trim().max(40)).max(10).nullable().optional(),
     year: z.number().int().min(2000).max(2100).optional(),
   })
   .strict();
@@ -134,6 +134,14 @@ const techSchema = z.object({
     .refine(isSafeSkillIcon, 'Skill iconSvg must be a safe SVG, media key or http(s) URL'),
   invertInDark: z.boolean().optional(),
   iconFilter: z.string().trim().max(120).optional(),
+  techKey: z
+    .string()
+    .trim()
+    .min(1)
+    .max(48)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'techKey slug')
+    .optional(),
+  invertInDarkOverride: z.boolean().optional(),
 });
 
 export const skillCategoryUpsertSchema = z
@@ -147,15 +155,15 @@ export const skillCategoryUpsertSchema = z
 export const technologyUpsertSchema = z
   .object({
     key: nonEmpty_trimmed(1, 48).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'technology key slug'),
+    // Optional on update: when omitted the existing URL is kept. A create
+    // without `url` is rejected by the domain (`Technology.create`).
     url: z
       .string()
       .trim()
       .min(1)
       .max(2048)
-      .refine(
-        (v) => isHttpUrl(v) || isBaseMediaKey(v),
-        'url must be an http(s) URL or a media key',
-      ),
+      .refine((v) => isHttpUrl(v) || isBaseMediaKey(v), 'url must be an http(s) URL or a media key')
+      .optional(),
     invertInDark: z.boolean().optional(),
   })
   .strict();

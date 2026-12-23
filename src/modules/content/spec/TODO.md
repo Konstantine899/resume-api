@@ -1,28 +1,41 @@
 ---
 status: approved
-epic: about-admin-sections
+epic: admin-content-write
 created: '2026-11-01'
+updated: '2026-12-23'
 spec: SPEC.md
 ---
 
-# TODO — modules/content (backend `stack`)
+# TODO — modules/content (эпик E3, админский CRUD)
 
 > План к [SPEC.md](./SPEC.md) (approved). Пункты сгорают удалением.
+> Исторический эпик `about-admin-sections` (`stack`) закрыт и сохранён в git.
 
-## WU
+## Реализовано (код + unit-тесты)
 
-- [ ] **WU-1 — backend stack** (ветка `feat/about-stack-contract`,
-      отрезается от `dev`; ДО фронтенд-работ): - `content.schemas.ts`: `aboutUpsertSchema` += optional `stack`
-      (slug-regex, min 0, max 20); - `prisma/schema.prisma`: `AboutContent.stack Json?` +
-      `npx prisma migrate dev` + `npm run prisma:generate`; - `domain/aggregates.ts`: getter + applyUpdate; - infrastructure: репозиторий/DTO-адаптер (отсутствие →
-      `undefined`); - e2e: round-trip, отказы 400 RFC 7807, legacy-совместимость,
-      `stack: []`.
-- [ ] Гейты: `npm run validate` (нужен PostgreSQL `resume_api_test`);
-      `gh pr create --base dev` DRAFT, squash после зелёных чеков.
-      (Backend-сканера `check:spec` нет — спек-гейт действует только во
-      frontend.)
+- [x] Админский CRUD контента: `GET /about` и `GET /contact` без документа →
+      `200` JSON `null`; частичные `PUT`; дефолты при создании About/Contact.
+- [x] Nullable-поля `Project.category/status/metrics` и `About.portrait`
+      (`null` → очистка/`undefined`).
+- [x] `PUT /skills`: `techKey` и `invertInDarkOverride` сохраняются в
+      JSON-колонке; дубликаты технологий → 400.
+- [x] `PUT /technologies`: `url` обязателен только при создании (доменная
+      ошибка 400), опционален при обновлении (сохраняется текущий `url`);
+      `invertInDark` сохраняется при merge; `invertInDark: null` не
+      добавлялся.
+- [x] `DELETE` контента → `204` с пустым телом; гонка удаления (Prisma
+      `P2025`) маппится в `ContentNotFoundError` (404) в
+      `infrastructure/prisma-content.repository.ts` + unit-тест.
+- [x] Публичный контракт `/public/skills` не расширен: `SkillTechnology.techKey`
+      и `invertInDarkOverride` — админ-онли поля, не отдаются в
+      `/public/skills` (strict-схема + mapper-тесты).
+- [x] E2E-код: round-trip `GET /skills` и `GET /technologies` после `PUT`
+      (проверка сохранения `techKey`/`invertInDarkOverride` и merge
+      `invertInDark`/`url`), создание технологии без `url` → 400.
 
-## Порядок
+## Human gate (агенту запускать нельзя)
 
-- WU-1 (backend) → WU-2 (frontend контракт) → остальные. Релиз:
-  backend → frontend (SPEC B-2).
+- [ ] `npm run test:e2e` (нужен PostgreSQL `db-test`).
+- [ ] `npm run validate` (type-check + lint + format:check + test + e2e +
+      build).
+- [ ] PR в `dev`, ревью, merge — человеком.

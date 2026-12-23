@@ -153,6 +153,18 @@ function executeStub<T>(result: unknown): T {
 
 const res = { setHeader: (): void => undefined } as unknown as Response;
 
+function captureResponse(): { res: Response; body: () => unknown } {
+  let body: unknown;
+  const response = {
+    status: () => response,
+    json: (value: unknown) => {
+      body = value;
+      return response;
+    },
+  } as unknown as Response;
+  return { res: response, body: () => body };
+}
+
 function assertSerialized(value: unknown): void {
   if (value === null || value === undefined) {
     return;
@@ -217,10 +229,15 @@ describe('content controllers serialization invariant', () => {
       executeStub<UpsertSiteSettingsUseCase>(siteSettings),
     );
 
+    const aboutRead = captureResponse();
+    const contactRead = captureResponse();
+    await aboutController.get(aboutRead.res);
+    await contactController.get(contactRead.res);
+
     const results: unknown[] = [
-      await aboutController.get(),
+      aboutRead.body(),
       await aboutController.upsert({ fullName: 'Jane Doe' }, res),
-      await contactController.get(),
+      contactRead.body(),
       await contactController.upsert({ email: 'jane@example.com' }),
       await projectController.listAll(),
       await projectController.getOne(projectProps.id),
@@ -276,11 +293,13 @@ describe('content controllers serialization invariant', () => {
       executeStub<UpsertContactUseCase>(null),
     );
 
-    const aboutResult = await aboutController.get();
-    const contactResult = await contactController.get();
-    expect(aboutResult).toBeNull();
-    expect(contactResult).toBeNull();
-    assertSerialized(aboutResult);
-    assertSerialized(contactResult);
+    const aboutRead = captureResponse();
+    const contactRead = captureResponse();
+    await aboutController.get(aboutRead.res);
+    await contactController.get(contactRead.res);
+    expect(aboutRead.body()).toBeNull();
+    expect(contactRead.body()).toBeNull();
+    assertSerialized(aboutRead.body());
+    assertSerialized(contactRead.body());
   });
 });

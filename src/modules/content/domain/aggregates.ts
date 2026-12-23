@@ -5,7 +5,7 @@ import { LocalizedText as LT } from './localized-text';
 import { assertSafeSkillIcon } from './skill-icon';
 import { ContentDomainError } from './content-domain-error';
 
-const assert = (cond: boolean, msg: string): void => {
+const assert: (cond: boolean, msg: string) => asserts cond = (cond, msg) => {
   if (!cond) throw new ContentDomainError(msg);
 };
 
@@ -21,9 +21,12 @@ export class Technology {
   private constructor(props: TechnologyProps) {
     this.props = props;
   }
-  static create(input: { key: string; url: string; invertInDark?: boolean }): Technology {
-    assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.key), 'Technology.key invalid slug');
-    assert(input.url.length > 0, 'Technology.url required');
+  static create(input: { key: string; url?: string; invertInDark?: boolean }): Technology {
+    assert(
+      typeof input.key === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.key),
+      'Technology.key invalid slug',
+    );
+    assert(typeof input.url === 'string' && input.url.length > 0, 'Technology.url required');
     return new Technology({
       key: input.key,
       url: input.url,
@@ -45,6 +48,17 @@ export class Technology {
   }
   get updatedAt() {
     return this.props.updatedAt;
+  }
+  update(input: { url?: string; invertInDark?: boolean | null }): void {
+    if (input.url !== undefined) {
+      assert(typeof input.url === 'string' && input.url.length > 0, 'Technology.url required');
+      this.props.url = input.url;
+    }
+    if (input.invertInDark !== undefined) {
+      // `null` clears the flag; omitting it preserves the stored value.
+      this.props.invertInDark = input.invertInDark ?? undefined;
+    }
+    this.props.updatedAt = new Date();
   }
   toProps(): TechnologyProps {
     return { ...this.props };
@@ -69,20 +83,18 @@ export class AboutContent {
     this.props = props;
   }
   static create(
-    input: Omit<AboutContentProps, 'id' | 'updatedAt'> & { id?: string },
+    input: Partial<Omit<AboutContentProps, 'id' | 'updatedAt'>> & { id?: string },
   ): AboutContent {
-    assert(
-      input.fullName.trim().length >= 2 && input.fullName.trim().length <= 80,
-      'About.fullName invalid',
-    );
+    const fullName = typeof input.fullName === 'string' ? input.fullName.trim() : '';
+    assert(fullName.length >= 2 && fullName.length <= 80, 'About.fullName invalid');
     return new AboutContent({
       id: input.id ?? 'singleton',
-      fullName: input.fullName.trim(),
-      descriptions: input.descriptions,
-      stats: input.stats,
+      fullName,
+      descriptions: input.descriptions ?? [],
+      stats: input.stats ?? {},
       statLabels: input.statLabels,
-      ctaLabel: input.ctaLabel,
-      portrait: input.portrait,
+      ctaLabel: input.ctaLabel ?? null,
+      portrait: input.portrait ?? undefined,
       stack: input.stack,
       updatedAt: new Date(),
     });
@@ -117,19 +129,21 @@ export class AboutContent {
   get updatedAt() {
     return this.props.updatedAt;
   }
-  update(input: Partial<Omit<AboutContentProps, 'id' | 'updatedAt'>>): void {
+  update(
+    input: Partial<Omit<AboutContentProps, 'id' | 'updatedAt' | 'portrait'>> & {
+      portrait?: string | null;
+    },
+  ): void {
     if (input.fullName !== undefined) {
-      assert(
-        input.fullName.trim().length >= 2 && input.fullName.trim().length <= 80,
-        'About.fullName invalid',
-      );
-      this.props.fullName = input.fullName.trim();
+      const fullName = typeof input.fullName === 'string' ? input.fullName.trim() : '';
+      assert(fullName.length >= 2 && fullName.length <= 80, 'About.fullName invalid');
+      this.props.fullName = fullName;
     }
     if (input.descriptions !== undefined) this.props.descriptions = input.descriptions;
     if (input.stats !== undefined) this.props.stats = input.stats;
     if (input.statLabels !== undefined) this.props.statLabels = input.statLabels;
     if (input.ctaLabel !== undefined) this.props.ctaLabel = input.ctaLabel;
-    if (input.portrait !== undefined) this.props.portrait = input.portrait;
+    if (input.portrait !== undefined) this.props.portrait = input.portrait ?? undefined;
     if (input.stack !== undefined) this.props.stack = input.stack;
     this.props.updatedAt = new Date();
   }
@@ -153,15 +167,16 @@ export class ContactContent {
     this.props = props;
   }
   static create(
-    input: Omit<ContactContentProps, 'id' | 'updatedAt'> & { id?: string },
+    input: Partial<Omit<ContactContentProps, 'id' | 'updatedAt'>> & { id?: string },
   ): ContactContent {
-    assert(input.email.trim().length > 0, 'Contact.email required');
+    const email = typeof input.email === 'string' ? input.email.trim() : '';
+    assert(email.length > 0, 'Contact.email required');
     return new ContactContent({
       id: input.id ?? 'singleton',
-      email: input.email.trim(),
-      texts: input.texts,
-      formTexts: input.formTexts,
-      socialLinks: input.socialLinks,
+      email,
+      texts: input.texts ?? {},
+      formTexts: input.formTexts ?? {},
+      socialLinks: input.socialLinks ?? {},
       updatedAt: new Date(),
     });
   }
@@ -187,7 +202,11 @@ export class ContactContent {
     return this.props.updatedAt;
   }
   update(input: Partial<Omit<ContactContentProps, 'id' | 'updatedAt'>>): void {
-    if (input.email !== undefined) this.props.email = input.email.trim();
+    if (input.email !== undefined) {
+      const email = typeof input.email === 'string' ? input.email.trim() : '';
+      assert(email.length > 0, 'Contact.email required');
+      this.props.email = email;
+    }
     if (input.texts !== undefined) this.props.texts = input.texts;
     if (input.formTexts !== undefined) this.props.formTexts = input.formTexts;
     if (input.socialLinks !== undefined) this.props.socialLinks = input.socialLinks;
@@ -221,7 +240,16 @@ export class Project {
     this.props = props;
   }
   static create(
-    input: Omit<ProjectProps, 'id' | 'updatedAt' | 'createdAt'> & { id?: string; createdAt?: Date },
+    input: Omit<
+      ProjectProps,
+      'id' | 'updatedAt' | 'createdAt' | 'category' | 'status' | 'metrics'
+    > & {
+      id?: string;
+      createdAt?: Date;
+      category?: string | null;
+      status?: string | null;
+      metrics?: string[] | null;
+    },
   ): Project {
     assert(
       input.title === '' || (input.title.trim().length >= 2 && input.title.trim().length <= 100),
@@ -234,11 +262,11 @@ export class Project {
       techIcons: input.techIcons,
       link: input.link,
       image: input.image,
-      category: input.category,
-      status: input.status,
+      category: input.category ?? undefined,
+      status: input.status ?? undefined,
       featured: input.featured,
-      role: input.role,
-      metrics: input.metrics,
+      role: input.role ?? undefined,
+      metrics: input.metrics ?? undefined,
       year: input.year,
       createdAt: input.createdAt ?? new Date(),
       updatedAt: new Date(),
@@ -289,7 +317,15 @@ export class Project {
   get updatedAt() {
     return this.props.updatedAt;
   }
-  update(input: Partial<Omit<ProjectProps, 'id' | 'updatedAt' | 'createdAt'>>): void {
+  update(
+    input: Partial<
+      Omit<ProjectProps, 'id' | 'updatedAt' | 'createdAt' | 'category' | 'status' | 'metrics'>
+    > & {
+      category?: string | null;
+      status?: string | null;
+      metrics?: string[] | null;
+    },
+  ): void {
     if (input.title !== undefined) {
       assert(
         input.title === '' || (input.title.trim().length >= 2 && input.title.trim().length <= 100),
@@ -301,11 +337,11 @@ export class Project {
     if (input.techIcons !== undefined) this.props.techIcons = input.techIcons;
     if (input.link !== undefined) this.props.link = input.link;
     if (input.image !== undefined) this.props.image = input.image;
-    if (input.category !== undefined) this.props.category = input.category;
-    if (input.status !== undefined) this.props.status = input.status;
+    if (input.category !== undefined) this.props.category = input.category ?? undefined;
+    if (input.status !== undefined) this.props.status = input.status ?? undefined;
     if (input.featured !== undefined) this.props.featured = input.featured;
-    if (input.role !== undefined) this.props.role = input.role;
-    if (input.metrics !== undefined) this.props.metrics = input.metrics;
+    if (input.role !== undefined) this.props.role = input.role ?? undefined;
+    if (input.metrics !== undefined) this.props.metrics = input.metrics ?? undefined;
     if (input.year !== undefined) this.props.year = input.year;
     this.props.updatedAt = new Date();
   }
@@ -320,6 +356,8 @@ export interface SkillTechnologyProps {
   iconSvg: string;
   invertInDark?: boolean;
   iconFilter?: string;
+  techKey?: string;
+  invertInDarkOverride?: boolean;
 }
 export interface SkillCategoryProps {
   id: string;

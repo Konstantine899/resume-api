@@ -63,7 +63,7 @@ export class UpsertAboutUseCase {
   async execute(cmd: AboutUpsertCommand): Promise<AboutUpsertResult> {
     const existing = await this.repo.get();
     if (!existing) {
-      const created = AboutContent.create(cmd as never);
+      const created = AboutContent.create(cmd);
       await this.repo.save(created);
       this.cache.invalidateContent();
       return { content: created, replacedMediaKey: null };
@@ -127,7 +127,7 @@ export class UpsertContactUseCase {
   async execute(cmd: ContactUpsertCommand): Promise<ContactContent> {
     const existing = await this.repo.get();
     if (!existing) {
-      const created = ContactContent.create(cmd as never);
+      const created = ContactContent.create(cmd);
       await this.repo.save(created);
       this.cache.invalidateContent();
       return created;
@@ -227,6 +227,8 @@ export class DeleteProjectUseCase {
     @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
   ) {}
   async execute(id: string): Promise<void> {
+    const existing = await this.repo.findById(id);
+    if (!existing) throw new ContentNotFoundError('Project not found');
     await this.repo.delete(id);
     this.cache.invalidateContent();
   }
@@ -268,6 +270,8 @@ export class DeleteSkillCategoryUseCase {
     @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
   ) {}
   async execute(category: string): Promise<void> {
+    const existing = await this.repo.findByCategory(category);
+    if (!existing) throw new ContentNotFoundError('Skill category not found');
     await this.repo.delete(category);
     this.cache.invalidateContent();
   }
@@ -328,6 +332,8 @@ export class DeleteJobUseCase {
     @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
   ) {}
   async execute(id: string): Promise<void> {
+    const existing = await this.repo.findById(id);
+    if (!existing) throw new ContentNotFoundError('Job not found');
     await this.repo.delete(id);
     this.cache.invalidateContent();
   }
@@ -350,16 +356,17 @@ export class UpsertTechnologyUseCase {
   async execute(cmd: TechnologyUpsertCommand): Promise<Technology> {
     const existing = await this.repo.findByKey(cmd.key);
     if (!existing) {
-      const created = Technology.create(cmd as never);
+      const created = Technology.create(cmd);
       await this.repo.save(created);
       this.cache.invalidateContent();
       return created;
     }
-    // Technology has no update method; replace by recreating
-    const replaced = Technology.create(cmd);
-    await this.repo.save(replaced);
+    // Merge into the existing aggregate so omitted fields (for example
+    // `invertInDark`) are preserved.
+    existing.update(cmd);
+    await this.repo.save(existing);
     this.cache.invalidateContent();
-    return replaced;
+    return existing;
   }
 }
 
@@ -370,6 +377,8 @@ export class DeleteTechnologyUseCase {
     @Inject(CONTENT_CACHE_INVALIDATOR) private readonly cache: ContentCacheInvalidator,
   ) {}
   async execute(key: string): Promise<void> {
+    const existing = await this.repo.findByKey(key);
+    if (!existing) throw new ContentNotFoundError('Technology not found');
     await this.repo.delete(key);
     this.cache.invalidateContent();
   }

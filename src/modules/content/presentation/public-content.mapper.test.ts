@@ -170,6 +170,23 @@ describe('public content mappers', () => {
     expect(output.endDate).toBeNull();
   });
 
+  it('omits admin-only SkillTechnology fields (techKey, invertInDarkOverride) from public skills', () => {
+    const output = mapSkillCategory({
+      ...skillProps,
+      technologies: [
+        {
+          name: 'React',
+          iconSvg: '<svg></svg>',
+          techKey: 'react',
+          invertInDarkOverride: true,
+        },
+      ],
+    });
+    expect(output.technologies[0]).toEqual({ name: 'React', iconSvg: '<svg></svg>' });
+    expect(JSON.stringify(output)).not.toContain('techKey');
+    expect(JSON.stringify(output)).not.toContain('invertInDarkOverride');
+  });
+
   it('accepts a media-key url/iconSvg in the public read model (E1.1)', () => {
     const mediaKey = '2f1c9a7e-4b3d-4c8f-9a1b-7d6e5f4a3b2c.svg';
     const technology = mapTechnology({ ...technologyProps, url: mediaKey });

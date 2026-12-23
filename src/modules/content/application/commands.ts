@@ -40,7 +40,9 @@ export type JobCreateCommand = Omit<JobProps, 'id' | 'updatedAt' | 'createdAt'> 
 export type JobUpdateCommand = { id: string } & Partial<
   Omit<JobProps, 'id' | 'updatedAt' | 'createdAt'>
 >;
-export type TechnologyUpsertCommand = Omit<TechnologyProps, 'updatedAt'>;
+export type TechnologyUpsertCommand = Omit<TechnologyProps, 'updatedAt' | 'url'> & {
+  url?: string;
+};
 export type SiteSettingsUpsertCommand = Partial<Omit<SiteSettingsProps, 'id' | 'updatedAt'>> & {
   id?: string;
 };
