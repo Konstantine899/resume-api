@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { SafeSvg } from '../domain/safe-svg';
+import { isSafeSkillIcon } from '../domain/skill-icon';
 
 // ---------- shared primitives ----------
 const localizedTextImportSchema = z
@@ -119,14 +119,10 @@ export const skillTechnologyImportSchema = z
       .string()
       .trim()
       .min(1)
-      .refine((v) => {
-        try {
-          SafeSvg.of(v);
-          return true;
-        } catch {
-          return false;
-        }
-      }, 'Skill iconSvg is not safe'),
+      .refine(
+        (v) => isSafeSkillIcon(v),
+        'Skill iconSvg must be a safe inline SVG, a media key or an http(s) URL',
+      ),
     invertInDark: z.boolean().optional(),
     iconFilter: z.string().trim().max(120).optional(),
   })

@@ -32,4 +32,20 @@ describe('PrismaMediaReferences.isReferenced', () => {
     const references = createReferences([{ name: 'React', iconSvg: `${UUID}-320.webp` }]);
     await expect(references.isReferenced(`${UUID}.webp`)).resolves.toBe(true);
   });
+
+  it('protects a legacy .png base when only a stored variant reference exists', async () => {
+    const references = createReferences([{ name: 'React', iconSvg: `${UUID}-320.webp` }]);
+    await expect(references.isReferenced(`${UUID}.png`)).resolves.toBe(true);
+  });
+
+  it('protects a legacy .png base when the stored reference is a wrapped variant path', async () => {
+    const references = createReferences([{ name: 'React', iconSvg: `/media/${UUID}-320.webp` }]);
+    await expect(references.isReferenced(`${UUID}.png`)).resolves.toBe(true);
+  });
+
+  it('treats an own-media wrapped reference as a reference to its base key', async () => {
+    const references = createReferences([{ name: 'React', iconSvg: `/media/${BASE_KEY}` }]);
+    await expect(references.isReferenced(BASE_KEY)).resolves.toBe(true);
+    await expect(references.collectAll()).resolves.toEqual(new Set([BASE_KEY]));
+  });
 });

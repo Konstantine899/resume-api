@@ -1,68 +1,45 @@
 import 'dotenv/config';
 
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
-
 import { parseEnv } from '../../../../config/env';
+import { redactErrorMessage } from '../../../../logger/redaction';
 import { PrismaService } from '../../../../prisma/prisma.service';
-import { parseMediaKey } from '../../domain/media-key';
-import { collectMediaReferenceKeys } from '../../infrastructure/media-reference-keys';
+import { collectGarbageMedia } from '../../application/media-maintenance';
+import { LocalDiskStorage } from '../../infrastructure/local-disk.storage';
+import { PrismaMediaReferences } from '../../infrastructure/prisma-media-references';
 
 const env = parseEnv();
 const apply = process.argv.includes('--apply');
 const prisma = new PrismaService();
+const storage = new LocalDiskStorage(env.UPLOADS_DIR);
+const references = new PrismaMediaReferences(prisma);
 
 async function main(): Promise<void> {
-  const root = path.resolve(env.UPLOADS_DIR);
-  const refs = await collectMediaReferenceKeys(prisma);
-  const entries = await fs.readdir(root);
-  const candidates: string[] = [];
-
-  for (const entry of entries) {
-    const parsed = parseMediaKey(entry);
-    if (!parsed) {
-      continue;
-    }
-    // Only orphan "base" files are candidates; variants are swept via their base.
-    if (parsed.variantWidth !== null) {
-      continue;
-    }
-    if (!refs.has(entry)) {
-      candidates.push(entry);
-    }
-  }
-
-  console.log(
-    `[gc-media] mode=${apply ? 'apply' : 'dry-run'} orphanBases=${candidates.length}` +
-      (apply ? '' : ' (pass --apply to delete)'),
-  );
-  for (const key of candidates) {
-    if (apply) {
-      const filePath = path.join(root, key);
-      try {
-        await fs.unlink(filePath);
-        const parsed = parseMediaKey(key);
-        if (parsed) {
-          for (const width of [320, 640, 960] as const) {
-            const variant = path.join(root, `${parsed.uuid}-${width}.webp`);
-            await fs.unlink(variant).catch(() => undefined);
-          }
-        }
-        console.log(`[applied] removed ${key}`);
-      } catch (error) {
-        console.error(`[failed] ${key}: ${String(error)}`);
+  try {
+    const report = await collectGarbageMedia({
+      storage,
+      references,
+      apply,
+      log: (line) => console.log(line),
+    });
+    console.log(
+      `[gc-media] mode=${apply ? 'apply' : 'dry-run'} orphanBases=${report.orphanBases} orphanVariants=${report.orphanVariants} removed=${report.removed} failed=${report.failed} rootMissing=${report.rootMissing}${apply ? '' : ' (pass --apply to delete)'}`,
+    );
+    if (report.rootMissing) {
+      if (apply) {
+        process.exitCode = 1;
+      } else {
+        console.log('[gc-media] warning: uploads directory not found; dry-run has nothing to scan');
       }
-    } else {
-      console.log(`[dry-run] orphan ${key}`);
     }
+    if (report.failed > 0) {
+      process.exitCode = 1;
+    }
+  } finally {
+    await prisma.$disconnect();
   }
 }
 
-main()
-  .catch((error) => {
-    console.error(error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+main().catch((error) => {
+  console.error(redactErrorMessage(error));
+  process.exitCode = 1;
+});
