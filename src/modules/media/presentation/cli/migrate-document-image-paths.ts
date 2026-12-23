@@ -1,117 +1,44 @@
 import 'dotenv/config';
 
 import { parseEnv } from '../../../../config/env';
+import { redactErrorMessage } from '../../../../logger/redaction';
 import { PrismaService } from '../../../../prisma/prisma.service';
-import { isMediaKey, parseMediaKey } from '../../domain/media-key';
+import { migrateMediaPaths } from '../../application/media-maintenance';
+import { MediaNotFoundError } from '../../domain/media-errors';
+import { LocalDiskStorage } from '../../infrastructure/local-disk.storage';
+import { PrismaMediaReferenceRepository } from '../../infrastructure/prisma-media-reference-repository';
 
-parseEnv();
+const env = parseEnv();
 const apply = process.argv.includes('--apply');
 const prisma = new PrismaService();
+const repository = new PrismaMediaReferenceRepository(prisma);
+const storage = new LocalDiskStorage(env.UPLOADS_DIR);
 
-function extractMediaKey(value: unknown): unknown {
-  if (typeof value !== 'string' || value.trim() === '') {
-    return value;
-  }
-  let candidate = value.trim();
-  if (/^https?:\/\//i.test(candidate)) {
-    try {
-      candidate = new URL(candidate).pathname || candidate;
-    } catch {
-      // Fall back to the raw value if it is not a valid URL.
+async function loadExistingKeys(): Promise<Set<string>> {
+  try {
+    return new Set(await storage.list());
+  } catch (error) {
+    if (error instanceof MediaNotFoundError) {
+      console.log(
+        '[migrate-document-image-paths] uploads directory not found; variant references whose base is not on disk will be skipped as ambiguous',
+      );
+      return new Set();
     }
+    throw error;
   }
-  const segments = candidate.split('/').filter(Boolean);
-  candidate = segments.at(-1) ?? candidate;
-
-  const parsed = parseMediaKey(candidate);
-  if (!parsed) {
-    return value;
-  }
-  if (parsed.variantWidth !== null) {
-    return `${parsed.uuid}.${parsed.extension}`;
-  }
-  if (!isMediaKey(candidate)) {
-    return value;
-  }
-  return candidate;
-}
-
-async function migrateAbout(): Promise<number> {
-  const rows = await prisma.aboutContent.findMany();
-  let changed = 0;
-  for (const row of rows) {
-    const next = extractMediaKey(row.portrait);
-    if (next === row.portrait) {
-      continue;
-    }
-    changed += 1;
-    const line = `[about:${row.id}] portrait ${String(row.portrait)} -> ${String(next)}`;
-    if (apply) {
-      await prisma.aboutContent.update({
-        where: { id: row.id },
-        data: { portrait: next ?? null },
-      });
-      console.log(`[applied] ${line}`);
-    } else {
-      console.log(`[dry-run] ${line}`);
-    }
-  }
-  return changed;
-}
-
-async function migrateProjects(): Promise<number> {
-  const rows = await prisma.project.findMany();
-  let changed = 0;
-  for (const row of rows) {
-    const next = extractMediaKey(row.image);
-    if (next === row.image) {
-      continue;
-    }
-    changed += 1;
-    const line = `[project:${row.id}] image ${String(row.image)} -> ${String(next)}`;
-    if (apply) {
-      await prisma.project.update({
-        where: { id: row.id },
-        data: { image: next as string },
-      });
-      console.log(`[applied] ${line}`);
-    } else {
-      console.log(`[dry-run] ${line}`);
-    }
-  }
-  return changed;
-}
-
-async function migrateTechnologies(): Promise<number> {
-  const rows = await prisma.technology.findMany();
-  let changed = 0;
-  for (const row of rows) {
-    const next = extractMediaKey(row.url);
-    if (next === row.url) {
-      continue;
-    }
-    changed += 1;
-    const line = `[technology:${row.key}] url ${String(row.url)} -> ${String(next)}`;
-    if (apply) {
-      await prisma.technology.update({
-        where: { key: row.key },
-        data: { url: next as string },
-      });
-      console.log(`[applied] ${line}`);
-    } else {
-      console.log(`[dry-run] ${line}`);
-    }
-  }
-  return changed;
 }
 
 async function main(): Promise<void> {
   try {
-    const about = await migrateAbout();
-    const projects = await migrateProjects();
-    const technologies = await migrateTechnologies();
+    const existingKeys = await loadExistingKeys();
+    const report = await migrateMediaPaths({
+      repository,
+      existingKeys,
+      apply,
+      log: (line) => console.log(line),
+    });
     console.log(
-      `[migrate-document-image-paths] mode=${apply ? 'apply' : 'dry-run'} about=${about} projects=${projects} technologies=${technologies}`,
+      `[migrate-document-image-paths] mode=${apply ? 'apply' : 'dry-run'} scanned=${report.scanned} about=${report.about} projects=${report.projects} technologies=${report.technologies} skillIconEntries=${report.skillIcons} skipped=${report.skipped} skippedAmbiguous=${report.skippedAmbiguous}`,
     );
     if (!apply) {
       console.log('Pass --apply to persist changes.');
@@ -122,6 +49,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error(error);
-  process.exit(1);
+  console.error(redactErrorMessage(error));
+  process.exitCode = 1;
 });

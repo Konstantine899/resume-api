@@ -56,6 +56,18 @@ describe('LocalDiskStorage (plan D3/WU-1)', () => {
     await expect(storage.read('../escape.webp')).rejects.toBeInstanceOf(MediaNotFoundError);
   });
 
+  it('lists flat file names at the root and rejects a missing root', async () => {
+    const first = `${randomUUID()}.webp`;
+    const second = `${randomUUID()}.png`;
+    await storage.put(first, Buffer.from('a'));
+    await storage.put(second, Buffer.from('b'));
+
+    expect((await storage.list()).sort()).toEqual([first, second].sort());
+
+    const missing = new LocalDiskStorage(join(root, 'missing'));
+    await expect(missing.list()).rejects.toBeInstanceOf(MediaNotFoundError);
+  });
+
   it('reports readiness false when the root cannot be created', async () => {
     const impossible = new LocalDiskStorage(join(root, 'file-as-dir'));
     await storage.put('file-as-dir', Buffer.from('x'));

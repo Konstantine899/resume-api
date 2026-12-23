@@ -12,6 +12,7 @@ import {
 import { baseMediaKey, variantMediaKey, VARIANT_WIDTHS } from '../domain/media-key';
 import { detectMedia } from '../domain/media-type';
 import type { MediaFile, MediaKind, MediaProcessor, ProcessedMedia } from '../domain/ports';
+import { LIMIT_INPUT_PIXELS, WEBP_QUALITY } from './sharp.constants';
 
 /** Base images keep their native width up to this cap (plan D5). */
 const MAX_BASE_WIDTH = 1920;
@@ -19,8 +20,6 @@ const MAX_BASE_WIDTH = 1920;
 const MAX_ICON_WIDTH = 512;
 /** New portraits must be at least this wide (plan D5); no upscaling. */
 const MIN_PORTRAIT_WIDTH = 960;
-const LIMIT_INPUT_PIXELS = 25_000_000;
-const WEBP_QUALITY = 82;
 /** sharp is CPU-bound; the queue keeps memory/CPU bounded (plan §WU-1). */
 const MAX_CONCURRENT_JOBS = 2;
 

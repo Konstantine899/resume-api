@@ -1,5 +1,5 @@
 import type { PrismaService } from '../../../prisma/prisma.service';
-import { toBaseMediaKey } from '../domain/media-key';
+import { mediaReferenceBaseKey } from '../domain/media-reference';
 
 /**
  * Single source of truth for every media key a document may point at
@@ -9,8 +9,10 @@ import { toBaseMediaKey } from '../domain/media-key';
  * Takes the Prisma client as a parameter, so it is unit-testable with a mock
  * and never constructs a client or reads env.
  *
- * A stored variant key protects its base key; non-key strings (absolute URL,
- * inline SVG) are kept verbatim and never match a file name.
+ * Bare keys/variants and own-media wrapped references (`/media/...`,
+ * `/images/...`, `http(s)://host/media/...`) normalize to their base key;
+ * non-key strings (external URL, inline SVG) are kept verbatim and never match
+ * a file name.
  */
 export async function collectMediaReferenceKeys(prisma: PrismaService): Promise<Set<string>> {
   const [about, projects, technologies, skillCategories] = await Promise.all([
@@ -24,7 +26,7 @@ export async function collectMediaReferenceKeys(prisma: PrismaService): Promise<
   const add = (value: unknown): void => {
     if (typeof value !== 'string') return;
     const trimmed = value.trim();
-    if (trimmed !== '') refs.add(toBaseMediaKey(trimmed) ?? trimmed);
+    if (trimmed !== '') refs.add(mediaReferenceBaseKey(trimmed) ?? trimmed);
   };
 
   for (const row of about) add(row.portrait);

@@ -57,6 +57,21 @@ describe('collectMediaReferenceKeys', () => {
     expect(keys.has(BASE_KEY)).toBe(true);
   });
 
+  it('normalizes own-media wrapped references to their base key', async () => {
+    const prisma = mockPrisma({
+      about: [{ portrait: `/media/${PORTRAIT_KEY}` }],
+      projects: [{ image: `/images/projects/${IMAGE_KEY}?v=1` }],
+      technologies: [{ url: `https://host/media/${TECH_KEY}` }],
+      skills: [{ technologies: [{ name: 'React', iconSvg: `/media/${SVG_VARIANT}` }] }],
+    });
+    const keys = await collectMediaReferenceKeys(prisma);
+    expect(keys.has(PORTRAIT_KEY)).toBe(true);
+    expect(keys.has(IMAGE_KEY)).toBe(true);
+    expect(keys.has(TECH_KEY)).toBe(true);
+    expect(keys.has(`${UUID}.webp`)).toBe(true);
+    expect(keys.has(`/media/${PORTRAIT_KEY}`)).toBe(false);
+  });
+
   it('normalizes a stored variant key to its base key (about.portrait)', async () => {
     const prisma = mockPrisma({ about: [{ portrait: PORTRAIT_VARIANT }] });
     const keys = await collectMediaReferenceKeys(prisma);

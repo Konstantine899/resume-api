@@ -53,13 +53,23 @@ class FakeStorage implements MediaStorage {
   async writable(): Promise<boolean> {
     return true;
   }
+  async list(): Promise<string[]> {
+    return [...this.objects.keys()];
+  }
+}
+
+function referencesStub(isReferenced: boolean): MediaReferences {
+  return {
+    isReferenced: vi.fn(async () => isReferenced),
+    collectAll: vi.fn(async () => new Set<string>()),
+  };
 }
 
 describe('MediaService', () => {
   it('persists the base and every variant, and returns the public shape', async () => {
     const storage = new FakeStorage();
     const processor: MediaProcessor = { process: vi.fn(async () => processed()) };
-    const references: MediaReferences = { isReferenced: vi.fn(async () => false) };
+    const references = referencesStub(false);
     const service = new MediaService(processor, storage, references);
 
     const result = await service.upload(Buffer.from('input'), 'portrait');
@@ -79,7 +89,7 @@ describe('MediaService', () => {
     const storage = new FakeStorage();
     storage.failOnPut = `${UUID}-640.webp`;
     const processor: MediaProcessor = { process: vi.fn(async () => processed()) };
-    const references: MediaReferences = { isReferenced: vi.fn(async () => false) };
+    const references = referencesStub(false);
     const service = new MediaService(processor, storage, references);
 
     await expect(service.upload(Buffer.from('input'), 'portrait')).rejects.toThrow('disk full');
@@ -93,9 +103,7 @@ describe('MediaService', () => {
       `${UUID}.webp`,
       Buffer.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]),
     );
-    const service = new MediaService({ process: vi.fn() }, storage, {
-      isReferenced: vi.fn(async () => false),
-    });
+    const service = new MediaService({ process: vi.fn() }, storage, referencesStub(false));
 
     const object: MediaObject = await service.get(`${UUID}.webp`);
     expect(object.mime).toBe('image/webp');
@@ -109,7 +117,7 @@ describe('MediaService', () => {
 
   it('refuses to delete a key that a document still references', async () => {
     const storage = new FakeStorage();
-    const references: MediaReferences = { isReferenced: vi.fn(async () => true) };
+    const references = referencesStub(true);
     const service = new MediaService({ process: vi.fn() }, storage, references);
 
     await expect(service.remove(`${UUID}.webp`)).rejects.toBeInstanceOf(MediaConflictError);
@@ -118,7 +126,7 @@ describe('MediaService', () => {
 
   it('refuses to delete a key referenced only by a skill icon (E1.1)', async () => {
     const storage = new FakeStorage();
-    const references: MediaReferences = { isReferenced: vi.fn(async () => true) };
+    const references = referencesStub(true);
     const service = new MediaService({ process: vi.fn() }, storage, references);
 
     await expect(service.remove(`${UUID}.svg`)).rejects.toBeInstanceOf(MediaConflictError);
@@ -127,9 +135,7 @@ describe('MediaService', () => {
 
   it('deletes a base key together with its variants', async () => {
     const storage = new FakeStorage();
-    const service = new MediaService({ process: vi.fn() }, storage, {
-      isReferenced: vi.fn(async () => false),
-    });
+    const service = new MediaService({ process: vi.fn() }, storage, referencesStub(false));
 
     await service.remove(`${UUID}.webp`);
     expect(storage.deleted).toEqual([
@@ -141,9 +147,11 @@ describe('MediaService', () => {
   });
 
   it('does not accept a variant key as a delete target', async () => {
-    const service = new MediaService({ process: vi.fn() }, new FakeStorage(), {
-      isReferenced: vi.fn(async () => false),
-    });
+    const service = new MediaService(
+      { process: vi.fn() },
+      new FakeStorage(),
+      referencesStub(false),
+    );
     await expect(service.remove(`${UUID}-320.webp`)).rejects.toBeInstanceOf(MediaNotFoundError);
   });
 });

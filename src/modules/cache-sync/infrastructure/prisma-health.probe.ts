@@ -1,22 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { redactErrorMessage } from '../../../logger/redaction';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type { HealthProbe, ProbeResult } from '../domain/ports';
 
 const HEALTH_CHECK_TIMEOUT_MS = 2_000;
-
-const CONNECTION_STRING_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s@]+@[^\s@]+/gi;
-
-/**
- * Prisma error messages can echo the connection string; strip credentials so a
- * failed probe never leaks the database password into the logs. Mirrors the
- * sanitizer in `src/health/health.service.ts` (kept local so the health module
- * and this vertical stay independent).
- */
-function sanitizeErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.replace(CONNECTION_STRING_PATTERN, '[redacted-connection-string]');
-}
 
 @Injectable()
 export class PrismaHealthProbe implements HealthProbe {
@@ -30,7 +18,7 @@ export class PrismaHealthProbe implements HealthProbe {
       await this.withTimeout(this.prisma.$queryRaw`SELECT 1`);
       return { status: 'up', durationMs: Date.now() - startedAt };
     } catch (error) {
-      this.logger.warn(`Database health probe failed: ${sanitizeErrorMessage(error)}`);
+      this.logger.warn(`Database health probe failed: ${redactErrorMessage(error)}`);
       return { status: 'down', durationMs: Date.now() - startedAt };
     }
   }

@@ -78,6 +78,17 @@ export class LocalDiskStorage implements MediaStorage {
     }
   }
 
+  async list(): Promise<string[]> {
+    try {
+      return await fs.readdir(this.root);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        throw new MediaNotFoundError('uploads directory not found');
+      }
+      mapFsError(error);
+    }
+  }
+
   async writable(): Promise<boolean> {
     const probe = path.join(this.root, `${READY_PREFIX}${randomUUID()}`);
     try {

@@ -4,6 +4,7 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { MediaStorage } from '../modules/media/domain/ports';
 import { MEDIA_STORAGE } from '../modules/media/media.tokens';
+import { redactErrorMessage } from '../logger/redaction';
 
 export interface LivenessReport {
   status: 'ok';
@@ -15,17 +16,6 @@ export interface ReadinessReport {
     database: 'up' | 'down';
     media: 'up' | 'down';
   };
-}
-
-const CONNECTION_STRING_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s@]+@[^\s@]+/gi;
-
-/**
- * Prisma error messages can echo the connection string; strip credentials so a
- * failed ping never leaks the database password into the logs.
- */
-function sanitizeErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.replace(CONNECTION_STRING_PATTERN, '[redacted-connection-string]');
 }
 
 @Injectable()
@@ -50,7 +40,7 @@ export class HealthService {
       await this.prisma.$queryRaw`SELECT 1`;
       database = 'up';
     } catch (error) {
-      this.logger.warn(`Database readiness check failed: ${sanitizeErrorMessage(error)}`);
+      this.logger.warn(`Database readiness check failed: ${redactErrorMessage(error)}`);
     }
 
     // Plan WU-1: readiness proves the uploads volume accepts a write, not just
@@ -59,7 +49,7 @@ export class HealthService {
     try {
       media = (await this.mediaStorage.writable()) ? 'up' : 'down';
     } catch (error) {
-      this.logger.warn(`Media readiness check failed: ${sanitizeErrorMessage(error)}`);
+      this.logger.warn(`Media readiness check failed: ${redactErrorMessage(error)}`);
     }
 
     const checks = { database, media } as const;
