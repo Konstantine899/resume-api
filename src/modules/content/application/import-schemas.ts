@@ -63,7 +63,7 @@ export const aboutImportSchema = z
       )
       .max(20)
       .optional(),
-    portrait: z.string().trim().min(1).max(260).optional(),
+    portrait: z.string().trim().min(1).max(260).nullable().optional(),
   })
   .passthrough();
 
@@ -100,14 +100,14 @@ export const projectImportSchema = z
     techIcons: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
     link: z.string().trim().min(1).max(2048).nullable().optional(),
     image: z.string().trim().max(260).default(''),
-    category: z.string().trim().max(48).optional(),
-    status: z.string().trim().max(48).optional(),
+    category: z.string().trim().max(48).nullable().optional(),
+    status: z.string().trim().max(48).nullable().optional(),
     featured: z.boolean().default(false),
     role: z
       .object({ en: z.string().trim().max(200), ru: z.string().trim().max(200) })
       .nullable()
       .optional(),
-    metrics: z.array(z.string().trim().max(40)).max(10).optional(),
+    metrics: z.array(z.string().trim().max(40)).max(10).nullable().optional(),
     year: z.number().int().min(2000).max(2100).optional(),
   })
   .passthrough();
@@ -125,6 +125,14 @@ export const skillTechnologyImportSchema = z
       ),
     invertInDark: z.boolean().optional(),
     iconFilter: z.string().trim().max(120).optional(),
+    techKey: z
+      .string()
+      .trim()
+      .min(1)
+      .max(48)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'techKey slug')
+      .optional(),
+    invertInDarkOverride: z.boolean().optional(),
   })
   .passthrough();
 

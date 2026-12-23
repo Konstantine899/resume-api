@@ -58,7 +58,12 @@ interface Fakes {
   createJob: { execute: ReturnType<typeof vi.fn> };
 }
 
-function buildImporter(overrides: { runner?: ContentTransactionRunner } = {}): Fakes {
+function buildImporter(
+  overrides: {
+    runner?: ContentTransactionRunner;
+    existingTechnology?: { key: string; update: ReturnType<typeof vi.fn> };
+  } = {},
+): Fakes {
   const aboutRepo = {
     get: vi.fn().mockResolvedValue(null),
     save: vi.fn().mockResolvedValue(undefined),
@@ -86,7 +91,7 @@ function buildImporter(overrides: { runner?: ContentTransactionRunner } = {}): F
     delete: vi.fn().mockResolvedValue(undefined),
   } as unknown as JobRepository;
   const technologyRepo = {
-    findByKey: vi.fn().mockResolvedValue(null),
+    findByKey: vi.fn().mockResolvedValue(overrides.existingTechnology ?? null),
     list: vi.fn().mockResolvedValue([]),
     save: vi.fn().mockResolvedValue(undefined),
     delete: vi.fn().mockResolvedValue(undefined),
@@ -246,6 +251,64 @@ describe('DryRunContentImporter transaction runner', () => {
     const { importer, invalidateContent } = buildImporter({ runner });
     const result = await importer.execute({ dump: { about: validAbout }, dryRun: false });
     expect(result.applied).toBe(false);
+    expect(invalidateContent).not.toHaveBeenCalled();
+  });
+});
+
+describe('DryRunContentImporter technology update validation', () => {
+  const validTechnology = { key: 'node', url: 'https://example.com/node.svg' };
+
+  it('reports a throwing existing technology update on dry run without writing', async () => {
+    const existingTechnology = {
+      key: 'node',
+      update: vi.fn().mockImplementation(() => {
+        throw new Error('Technology.update failed');
+      }),
+    };
+    const { importer, runInTransaction, invalidateContent } = buildImporter({
+      existingTechnology,
+    });
+
+    const result = await importer.execute({
+      dump: { technologies: [validTechnology] },
+      dryRun: true,
+    });
+
+    expect(existingTechnology.update).toHaveBeenCalledOnce();
+    expect(result.dryRun).toBe(true);
+    expect(result.willWrite).toBe(false);
+    expect(result.applied).toBe(false);
+    expect(result.updatedCounts.technologies).toBe(1);
+    expect(result.updatedIds.technologies).toEqual(['node']);
+    expect(result.diff).toContain('Technology: update node');
+    expect(result.errors).toEqual([
+      { path: 'technologies[0]', message: 'Technology.update failed' },
+    ]);
+    expect(result.errorCount).toBe(1);
+    expect(runInTransaction).not.toHaveBeenCalled();
+    expect(invalidateContent).not.toHaveBeenCalled();
+  });
+
+  it('validates a successful existing technology update on dry run without writes', async () => {
+    const existingTechnology = { key: 'node', update: vi.fn() };
+    const { importer, runInTransaction, invalidateContent } = buildImporter({
+      existingTechnology,
+    });
+
+    const result = await importer.execute({
+      dump: { technologies: [validTechnology] },
+      dryRun: true,
+    });
+
+    expect(existingTechnology.update).toHaveBeenCalledOnce();
+    expect(result.dryRun).toBe(true);
+    expect(result.willWrite).toBe(false);
+    expect(result.applied).toBe(false);
+    expect(result.updatedCounts.technologies).toBe(1);
+    expect(result.diff).toContain('Technology: update node');
+    expect(result.errors).toEqual([]);
+    expect(result.errorCount).toBe(0);
+    expect(runInTransaction).not.toHaveBeenCalled();
     expect(invalidateContent).not.toHaveBeenCalled();
   });
 });

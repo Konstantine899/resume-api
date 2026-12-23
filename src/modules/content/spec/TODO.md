@@ -32,10 +32,20 @@ spec: SPEC.md
 - [x] E2E-код: round-trip `GET /skills` и `GET /technologies` после `PUT`
       (проверка сохранения `techKey`/`invertInDarkOverride` и merge
       `invertInDark`/`url`), создание технологии без `url` → 400.
+- [x] E12 mini-fix (`POST /content/import`): Swagger-only DTO
+      (`import.dto.ts`) и `@ApiTags`/`@ApiOperation`/`@ApiResponse` в
+      `import.controller.ts`; nullable `about.portrait`,
+      `project.category/status/metrics` и `techKey`/`invertInDarkOverride`
+      в `import-schemas.ts`; dry-run валидация `existing.update` технологии
+      в `DryRunContentImporter`; контракт в `SPEC.md` §2.4; unit-тесты
+      схем (`import-schemas.test.ts`) и dry-run импортёра
+      (`import-transaction.test.ts`); e2e-фикстура обновлена под новые поля
+      (сам e2e не запускался).
 
 ## Human gate (агенту запускать нельзя)
 
-- [ ] `npm run test:e2e` (нужен PostgreSQL `db-test`).
+- [ ] `npm run test:e2e` (нужен PostgreSQL `db-test`; включает обновлённую
+      E12-фикстуру `content-import.e2e-test.ts`).
 - [ ] `npm run validate` (type-check + lint + format:check + test + e2e +
       build).
 - [ ] PR в `dev`, ревью, merge — человеком.

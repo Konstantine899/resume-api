@@ -34,6 +34,7 @@ const dump = {
     descriptions: [{ en: 'desc', ru: 'описание' }],
     stats: { years: { en: '5', ru: '5' } },
     ctaLabel: null,
+    portrait: null,
   },
   contact: {
     email: 'import@example.test',
@@ -48,13 +49,18 @@ const dump = {
       techIcons: [],
       image: '',
       featured: false,
+      category: null,
+      status: null,
+      metrics: null,
     },
   ],
   skillCategories: [
     {
       category: 'backend',
       categoryName: 'Backend',
-      technologies: [{ name: 'Node', iconSvg: VALID_SVG }],
+      technologies: [
+        { name: 'Node', iconSvg: VALID_SVG, techKey: 'node', invertInDarkOverride: true },
+      ],
     },
   ],
   jobs: [
@@ -132,6 +138,20 @@ describe('POST /content/import', () => {
     expect(await ctx.prisma.technology.count()).toBe(1);
     expect(await ctx.prisma.aboutContent.count()).toBe(1);
     expect(await ctx.prisma.contactContent.count()).toBe(1);
+
+    const about = await ctx.prisma.aboutContent.findFirst();
+    expect(about?.portrait ?? null).toBeNull();
+    const project = await ctx.prisma.project.findFirst();
+    expect(project?.category ?? null).toBeNull();
+    expect(project?.status ?? null).toBeNull();
+    expect(project?.metrics ?? null).toBeNull();
+    const skill = await ctx.prisma.skillCategory.findUnique({ where: { category: 'backend' } });
+    const technologies = (skill?.technologies ?? []) as Array<{
+      techKey?: string;
+      invertInDarkOverride?: boolean;
+    }>;
+    expect(technologies[0]?.techKey).toBe('node');
+    expect(technologies[0]?.invertInDarkOverride).toBe(true);
   });
 
   it('rolls back every write when the apply phase fails inside the transaction', async () => {

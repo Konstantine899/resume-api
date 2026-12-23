@@ -646,6 +646,11 @@ export class DryRunContentImporter {
       if (existing) {
         updatedCounts.technologies++;
         updatedIds.technologies.push(existing.key);
+        try {
+          existing.update(item as any);
+        } catch (e) {
+          errors.push({ path: `technologies[${i}]`, message: (e as Error).message });
+        }
         diff.push(`Technology: update ${existing.key}`);
       } else {
         newCounts.technologies++;
