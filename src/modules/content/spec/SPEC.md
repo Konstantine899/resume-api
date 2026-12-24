@@ -75,6 +75,39 @@ pair: TODO.md
 - Создание About/Contact из частичного тела заполняет безопасные дефолты
   (см. §2.1), а не падает 500.
 
+### 2.4 Импорт контента `POST /content/import`
+
+- Админский маршрут (`JwtAuthGuard` + `RolesGuard`): анонимный запрос →
+  401, не-админ → 403. Тело `{ dump, dryRun? }`, strict-объект верхнего
+  уровня; `dryRun` по умолчанию `true`. Невалидное тело → 400 RFC 7807
+  (`tag: content.import.validation`).
+- Алиасы верхнего уровня дампа (`normalizeLegacyDump`):
+  - `about` ← `about | aboutContent | about_content | aboutData`;
+  - `contact` ← `contact | contactContent | contact_content | contactData`;
+  - `projects` ← `projects | project | projectsList`;
+  - `skillCategories` ← `skillCategories | skills | skill_categories | categories | skillCategory`;
+  - `jobs` ← `jobs | job | workHistory | work_history | employment | experiences`;
+  - `technologies` ← `technologies | technology | tech | techList`.
+- Ошибки валидации дампа **не** дают 400: они возвращаются в 200-отчёте
+  (`validationErrors`, `errors`, `errorCount > 0`, нулевые counts).
+- `dryRun: true` — предпросмотр отчёта: никаких записей и никакой
+  инвалидации кеша.
+- `dryRun: false` — применение одной атомарной транзакцией (через
+  `ContentTransactionRunner`). Любая ошибка фазы apply откатывает все
+  записи и возвращает 200 с `applied: false`, `willWrite: false` и
+  `errors: [{ path: '(apply)', message }]`. Кеш `content` инвалидируется
+  один раз после коммита; при dry-run, ошибке валидации или откате —
+  не инвалидируется.
+- Поля отчёта: `dryRun`, `willWrite`, `applied`, `counts`, `newCounts`,
+  `updatedCounts`, `createdIds`, `updatedIds`, `new`, `updated`, `errors`,
+  `validationErrors`, `errorCount`, `diff`.
+- Nullable/`techKey`-паритет с E3: `about.portrait` и
+  `Project.category/status/metrics` допускают `null` в дампе; доменные
+  агрегаты нормализуют `null` → `undefined` (без preprocess-трансформов в
+  zod). `SkillTechnology` в дампе принимает опциональные `techKey` (slug)
+  и `invertInDarkOverride` (boolean) — как в `PUT /skills` (§2.2);
+  сохраняются через `upsertSkillCategory` в JSON-колонке.
+
 ## 3. Публичный read-model (`/public/*`)
 
 - Публичные ответы валидируются strict-схемами
@@ -109,6 +142,11 @@ pair: TODO.md
       mapper-тесты).
 - [x] Unit-тесты схем/домена/use cases/адаптера обновлены и зелёные
       (`npm test`).
+- [x] E12 mini-fix: Swagger-декораторы/DTO для `POST /content/import`;
+      nullable-паритет `About.portrait` и `Project.category/status/metrics`
+      и `techKey`/`invertInDarkOverride` в import-схемах; dry-run
+      валидация обновления существующей технологии; `SPEC.md` §2.4;
+      unit-тесты схем и dry-run импортёра.
 - [ ] E2E round-trip (`GET /skills` и `GET /technologies` после `PUT`
       подтверждают сохранение JSON-полей и merge) — запуск `npm run test:e2e`
       на human gate.
